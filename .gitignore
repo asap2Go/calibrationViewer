@@ -1,0 +1,17 @@
+# binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+/calibrationViewer
+
+# test and log output
+*.test
+*.out
+*.log
+
+# local workspace: builds against a calibrationReader checkout next to this
+# repository instead of the version named in go.mod (see README)
+go.work
+go.work.sum
