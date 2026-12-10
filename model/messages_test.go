@@ -254,7 +254,8 @@ func TestMessagesOfADamagedDataFile(t *testing.T) {
 	if err != nil {
 		t.Skip(err)
 	}
-	lines := strings.Split(string(text), "\r\n")
+	// git checks the file out with the line ends of the system
+	lines := strings.Split(strings.ReplaceAll(string(text), "\r\n", "\n"), "\n")
 	lines = append(lines[:2], append([]string{"cut here"}, lines[2:]...)...)
 	path := filepath.Join(t.TempDir(), "damaged.hex")
 	if err := os.WriteFile(path, []byte(strings.Join(lines, "\r\n")), 0o600); err != nil {
