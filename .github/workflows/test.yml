@@ -1,0 +1,64 @@
+name: Test
+
+# Runs for every commit that is pushed, on every branch, and for pull
+# requests: a commit is only shown green when every test passed on Linux,
+# Windows and macOS. The release workflow runs the same tests before it
+# builds anything.
+on:
+  push:
+    branches: [ '**' ]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, windows-latest, macos-latest ]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: calibrationViewer
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: calibrationViewer
+
+      - uses: ./calibrationViewer/.github/actions/setup
+
+      # On one system only: a Windows checkout may have other line ends.
+      - name: Formatting
+        if: runner.os == 'Linux'
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "gofmt would change:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Build
+        run: go build ./...
+
+      - name: Test
+        run: |
+          set -o pipefail
+          go test -count=1 -race -v ./... 2>&1 | tee test.log
+
+      # The tests that need the demo files of calibrationReader skip
+      # themselves when the files are missing, and a skipped test would look
+      # like a passed one. Here the files are there, so nothing may skip.
+      - name: No test may be skipped
+        run: |
+          if grep -E '^ *--- SKIP' test.log; then
+            echo "The tests above were skipped."
+            exit 1
+          fi

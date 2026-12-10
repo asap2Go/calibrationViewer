@@ -15,3 +15,14 @@
 # repository instead of the version named in go.mod (see README)
 go.work
 go.work.sum
+
+# packages built by tools/package.sh or the fyne packager
+/dist/
+*.apk
+*.app/
+*.tar.xz
+fyne_metadata_init.go
+
+# Notes for the coding assistant: the owner's working file, kept locally
+# and not part of the repository.
+CLAUDE.md
