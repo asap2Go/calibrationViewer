@@ -10,18 +10,18 @@ inputs:
     # The one place that names it. Once go.mod requires a published version
     # of the library, name that version here: the checkout is still needed,
     # because the tests read the demo files in its testing folder.
-    default: feature/viewer-support
+    default: main
 
 runs:
   using: composite
   steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with:
         repository: asap2Go/calibrationReader
         ref: ${{ inputs.reader-ref }}
         path: calibrationReader
 
-    - uses: actions/setup-go@v5
+    - uses: actions/setup-go@v7
       with:
         go-version: stable
         cache-dependency-path: calibrationViewer/go.sum
@@ -31,7 +31,7 @@ runs:
       shell: bash
       run: |
         sudo apt-get update
-        sudo apt-get install -y gcc libgl1-mesa-dev xorg-dev libxkbcommon-dev
+        sudo apt-get install -y gcc libgl1-mesa-dev xorg-dev libxkbcommon-dev libwayland-dev
 
     - name: Go workspace
       shell: bash

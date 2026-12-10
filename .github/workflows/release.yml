@@ -58,7 +58,7 @@ jobs:
         shell: bash
         working-directory: calibrationViewer
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: calibrationViewer
 
@@ -78,7 +78,7 @@ jobs:
           if [ -n "${ANDROID_NDK_LATEST_HOME:-}" ]; then export ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME; fi
           tools/package.sh ${{ matrix.target }} $version
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.target }}${{ matrix.goarch && format('-{0}', matrix.goarch) || '' }}
           path: calibrationViewer/dist/*
@@ -91,7 +91,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
