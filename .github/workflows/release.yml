@@ -1,0 +1,108 @@
+name: Release
+
+# Pushing a tag like v0.2.0 runs all tests, packages the application for
+# every system and publishes the files as the GitHub release of that tag.
+#
+# Started by hand (Actions, Release, "Run workflow") it does the same
+# without publishing: the packages are kept as artifacts of the run. Use
+# that to try the packaging before a release.
+#
+# Every package is built by tools/package.sh, which can be run by hand too.
+on:
+  push:
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FYNE_CLI: fyne.io/tools/cmd/fyne@v1.7.5
+  BUILD_NUMBER: ${{ github.run_number }}
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
+  package:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # One exe that needs nothing next to it; the script checks that.
+          - target: windows
+            os: windows-latest
+          # An old Ubuntu on purpose: the program then also starts on
+          # systems with an older C library.
+          - target: linux
+            os: ubuntu-22.04
+          # The same machine builds for both kinds of Mac.
+          - target: macos
+            os: macos-latest
+            goarch: arm64
+          - target: macos
+            os: macos-latest
+            goarch: amd64
+          - target: android
+            os: ubuntu-latest
+          # Not published, see tools/package.sh: it shows that the program
+          # builds for iOS. A failure is shown but does not stop the release.
+          - target: ios-simulator
+            os: macos-latest
+            optional: true
+    runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.optional || false }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: calibrationViewer
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: calibrationViewer
+
+      - uses: ./calibrationViewer/.github/actions/setup
+
+      - name: Packager
+        run: go install "$FYNE_CLI"
+
+      - name: Package
+        env:
+          GOARCH: ${{ matrix.goarch }}
+        run: |
+          # the version is the tag without its v; without a tag, FyneApp.toml
+          version=
+          if [ "$GITHUB_REF_TYPE" = tag ]; then version=${GITHUB_REF_NAME#v}; fi
+          if [ -z "$GOARCH" ]; then unset GOARCH; fi
+          if [ -n "${ANDROID_NDK_LATEST_HOME:-}" ]; then export ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME; fi
+          tools/package.sh ${{ matrix.target }} $version
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}${{ matrix.goarch && format('-{0}', matrix.goarch) || '' }}
+          path: calibrationViewer/dist/*
+          if-no-files-found: error
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -f dist/*-ios-simulator.zip
+          ls -l dist
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "calibrationViewer $GITHUB_REF_NAME" \
+            --generate-notes --verify-tag

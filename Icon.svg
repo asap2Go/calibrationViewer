@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- calibrationViewer: a microcontroller with the letters CV.
+       Paths only, no text element, so that every SVG renderer draws it the
+       same. Icon.png is rendered from this file, see tools/icon. -->
+  <rect width="512" height="512" fill="#0f3d5c"/>
+  <!-- pins: six on every side -->
+  <g fill="#c9d3dc">
+    <rect x="142" y="66" width="22" height="56" rx="5"/>
+    <rect x="183" y="66" width="22" height="56" rx="5"/>
+    <rect x="224" y="66" width="22" height="56" rx="5"/>
+    <rect x="266" y="66" width="22" height="56" rx="5"/>
+    <rect x="307" y="66" width="22" height="56" rx="5"/>
+    <rect x="348" y="66" width="22" height="56" rx="5"/>
+    <rect x="142" y="390" width="22" height="56" rx="5"/>
+    <rect x="183" y="390" width="22" height="56" rx="5"/>
+    <rect x="224" y="390" width="22" height="56" rx="5"/>
+    <rect x="266" y="390" width="22" height="56" rx="5"/>
+    <rect x="307" y="390" width="22" height="56" rx="5"/>
+    <rect x="348" y="390" width="22" height="56" rx="5"/>
+    <rect x="66" y="142" width="56" height="22" rx="5"/>
+    <rect x="66" y="183" width="56" height="22" rx="5"/>
+    <rect x="66" y="224" width="56" height="22" rx="5"/>
+    <rect x="66" y="266" width="56" height="22" rx="5"/>
+    <rect x="66" y="307" width="56" height="22" rx="5"/>
+    <rect x="66" y="348" width="56" height="22" rx="5"/>
+    <rect x="390" y="142" width="56" height="22" rx="5"/>
+    <rect x="390" y="183" width="56" height="22" rx="5"/>
+    <rect x="390" y="224" width="56" height="22" rx="5"/>
+    <rect x="390" y="266" width="56" height="22" rx="5"/>
+    <rect x="390" y="307" width="56" height="22" rx="5"/>
+    <rect x="390" y="348" width="56" height="22" rx="5"/>
+  </g>
+  <!-- package with the mark of pin 1 -->
+  <rect x="112" y="112" width="288" height="288" rx="30" fill="#1b222b" stroke="#8fa3b3" stroke-width="8"/>
+  <circle cx="148" cy="148" r="10" fill="#8fa3b3"/>
+  <!-- C -->
+  <path d="M 239.4 226.6 A 50 50 0 1 0 239.4 297.4" fill="none" stroke="#4fd1c5" stroke-width="28" stroke-linecap="round"/>
+  <!-- V -->
+  <path d="M 280 212 L 320 312 L 360 212" fill="none" stroke="#4fd1c5" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

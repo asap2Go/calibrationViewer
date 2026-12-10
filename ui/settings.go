@@ -1,0 +1,78 @@
+package ui
+
+import (
+	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/dialog"
+	"fyne.io/fyne/v2/theme"
+	"fyne.io/fyne/v2/widget"
+)
+
+// keyAppearance is the preference for the colours of the program: one of
+// appearances.
+const keyAppearance = "appearance"
+
+// appearances are the values of the preference, in the order in which the
+// settings offer them. The empty one follows the system.
+var appearances = []string{"", "light", "dark"}
+
+// applyAppearance sets the theme the application was given, in the colours
+// the user chose.
+func (b *Browser) applyAppearance() {
+	th := b.baseTheme
+	switch fyne.CurrentApp().Preferences().String(keyAppearance) {
+	case "light":
+		th = fixedVariant{th, theme.VariantLight}
+	case "dark":
+		th = fixedVariant{th, theme.VariantDark}
+	}
+	fyne.CurrentApp().Settings().SetTheme(th)
+}
+
+// settingsForm is the content of the settings dialog. A choice takes
+// effect at once and is kept for the next start.
+type settingsForm struct {
+	appearance *widget.Select
+	follow     *widget.Check // nil on a phone, which does not read the clipboard
+	content    fyne.CanvasObject
+}
+
+func (b *Browser) newSettingsForm() *settingsForm {
+	prefs := fyne.CurrentApp().Preferences()
+	f := &settingsForm{appearance: widget.NewSelect([]string{textLikeSystem, textLight, textDark}, nil)}
+	f.appearance.SetSelectedIndex(0)
+	for i, value := range appearances {
+		if value == prefs.String(keyAppearance) {
+			f.appearance.SetSelectedIndex(i)
+		}
+	}
+	f.appearance.OnChanged = func(string) {
+		prefs.SetString(keyAppearance, appearances[f.appearance.SelectedIndex()])
+		b.applyAppearance()
+	}
+	rows := []fyne.CanvasObject{container.NewBorder(nil, nil, widget.NewLabel(textAppearance), nil, f.appearance)}
+	if !b.touch {
+		f.follow = widget.NewCheck(textFollow, nil)
+		f.follow.Checked = prefs.Bool(keyFollowClipboard)
+		f.follow.OnChanged = func(on bool) {
+			prefs.SetBool(keyFollowClipboard, on)
+			if on {
+				// what is in the clipboard now was not copied for us
+				b.lastClipboard = fyne.CurrentApp().Clipboard().Content()
+			}
+		}
+		hint := widget.NewLabel(textFollowHint)
+		hint.Importance = widget.LowImportance
+		hint.Wrapping = fyne.TextWrapWord
+		rows = append(rows, f.follow, hint)
+	}
+	f.content = container.NewVBox(rows...)
+	return f
+}
+
+// showSettings shows the settings.
+func (b *Browser) showSettings() {
+	d := dialog.NewCustom(textSettingsTitle, textOK, b.newSettingsForm().content, b.win)
+	d.Resize(b.fit(fyne.NewSize(460, d.MinSize().Height)))
+	d.Show()
+}

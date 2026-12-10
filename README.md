@@ -1,0 +1,271 @@
+# calibrationViewer
+
+A viewer for ECU calibration data, for the desktop and for phones and
+tablets. It opens ASAP2 description files (A2L), data files (Intel HEX or
+Motorola S19) and CDF files (CDFX), lets you search everything they contain
+and shows the calibration objects with their values. Values can be changed
+and written into a new data file.
+
+The reading is done by the [calibrationReader](https://github.com/asap2Go/calibrationReader)
+library; the user interface is built with [Fyne](https://fyne.io), so the same
+code runs on Windows, Linux, macOS, Android and iOS.
+
+## What it does
+- **Data sets.** A data set is a description file, a data file and a CDF
+  file, or any part of the three: the A2L alone, the HEX alone, an A2L with
+  its HEX, a CDFX next to them. Several data sets can be open at the same
+  time. The list then holds the elements of all of them, each marked with
+  the number of its data set (`[1]`, `[2]`), and a row of switches above
+  the list chooses which data sets it draws on.
+- **Several modules.** A description file can hold more than one MODULE.
+  A data set shows one of them, the first one after opening, and says so
+  when it is opened. A choice below the title of the shown element
+  switches to another module: list, search, values and messages are then
+  those of that module. The data file is the same for all of them, so
+  changed values stay.
+- **Do the files belong together?** When a description file and a data file
+  are opened together, the EPK the A2L declares is compared with the data
+  file. A mismatch is shown when the data set is opened. The overview of
+  the data set also says how much of every memory segment the data file
+  holds, and what the description file says about itself: the version of
+  the format, the project, its header and the module.
+- **Everything the file says.** An element shows every parameter and
+  keyword the description file gives it, with the names of other elements
+  as links. What a file does not give an element is not listed.
+- **Warnings and errors.** When a data set is opened, everything is checked
+  once: what the parsers of the files had to say, references of the
+  description file that lead nowhere, and for every calibration object
+  whether its values can be read, lie within its limits and whether axis
+  points rise or fall throughout. An element with a finding carries a
+  warning or error symbol behind its name, in the list and above its
+  properties, and says what is wrong in its first rows. A line above the
+  list sums the findings up and leads to the element `MESSAGES`, which lists
+  them all with links; the button with the warning sign next to the search
+  field narrows the list to the affected elements. Findings about the files
+  as a whole are also shown once when the data set is opened.
+- **Everything is searchable.** The list holds every object of the module
+  (characteristics, measurements, axis points, conversion methods and tables,
+  record layouts, functions, groups, units, typedefs, instances, frames,
+  memory segments, interface data ...), the blocks of the data file and the
+  objects of the CDF file. Type words: an element is listed when its name
+  or description contains all of them. An index over all names and
+  descriptions is built while the file is read, so the search does not
+  have to go through every element.
+- **Filters.** Below the search field stands a row of switches, one for
+  every kind of element with the number of its elements: *Characteristic*,
+  *Measurement*, *Axis points*, *System constant* and so on. Any number of
+  them can be on at once, *All* switches them off again. Search text,
+  kinds, data sets and the switch for warnings and errors all work
+  together: the measurements and characteristics of two of three data sets
+  whose name contains `temp`, for example.
+- **Comparing.** *Compare data sets* in the menu lists the calibration
+  objects that at least two sources hold. A source is the data file or the
+  CDF file of a data set, so two data sets can be compared, and also the
+  data file of a data set with its own CDF file. Every object says whether
+  its values are equal or different, and *Only different* leaves those
+  that differ. Choosing an object shows what changed from the first
+  source to the other, in the table of the object: a cell that changed
+  holds the old value struck through in red and the new value in blue
+  behind it, all other cells their value as usual. Axis points and texts
+  that changed are written the same way. Above the table stand the number
+  of differing values and the largest difference. The values of every
+  source alone are one choice away. Objects whose sizes differ cannot be
+  compared value by value and say so. The first source is the data set
+  that was opened first.
+- **From the clipboard.** On a desktop the settings offer to follow the
+  clipboard: whenever the window comes to the front, the element whose
+  name is in the clipboard is shown; if the text names several, the
+  first. That is off until you switch it on. The viewer never reads the
+  clipboard while it is in the background, compares the text only with
+  the names of the open data set and neither stores nor sends it. On a
+  phone the clipboard is not read at all.
+- **English.** The user interface is English on every system. Only what
+  the system itself shows keeps its language: the file dialog and the
+  keyboard of a phone.
+- **Links.** A property that names another element is a link to it, and
+  every element lists the elements that refer to it. *Back* and *Forward*
+  work as in a browser, and *Home* leads back to the overview of the data
+  set with the whole list, whatever was searched, filtered or compared.
+- **Values.** With a data file, characteristics, axis points and BLOBs are
+  shown with their values: a table with the axis points as headers, the
+  planes of cuboids one at a time, texts as text. The values can be shown as
+  physical values, as the decimal internal values of the ECU, and as the
+  stored bits in hexadecimal or binary. Values of a CDF file are shown next
+  to them. Blocks of the data file are shown byte by byte.
+- **Charts.** A curve is drawn as a line over its axis, a map as a
+  surface over both axes, coloured by height; a cuboid shows the plane
+  that is chosen. In a wide window the chart stands beside the table, in
+  a narrow one the button *Chart* puts it in the table's place. Pointing
+  at a value, or tapping it, writes its axis points and the value above
+  the chart; dragging turns a surface. In a comparison the chart shows
+  both states: the old one in red, as the struck through values, the new
+  one in blue.
+- **Units.** The unit of a conversion stands below every conversion an
+  element names, so a measurement or an axis shows its unit without
+  following the link. Above a value table stand the unit of the values and,
+  for physical values, the units of the axes (`X [rpm] across, Y [bar]
+  down`).
+- **Changing values.** Nothing can be changed until you switch *Edit
+  values* on. Then a chosen cell of the value table (or the text of a text
+  object) gets a line for its new value: a physical value, the text of a
+  verbal conversion, or the internal value in the mode *Decimal*. The
+  library checks every value as it does for all writes (limits, read-only
+  objects, the order of axis points) and recalculates dependent
+  characteristics; a refused value is explained and changes nothing. The
+  checks hold for the value you change: an object in which other values
+  are outside the limits already, or an axis that is out of order already,
+  can be corrected one value at a time.
+  *Undo* and *Redo* take every step back and make it again, exactly to the
+  byte. Changes live in memory: the opened files are never touched.
+- **Export.** *Export...* writes the data file with all changes as a new
+  file: a copy of the original in which only the records with changed
+  bytes differ, read back and compared before it is reported as written.
+  The proposed name carries date and time. A file that exists is never
+  overwritten, whatever it is: the export refuses and asks for another
+  name. Closing a data set or the program with changes that are in no file
+  asks first.
+- **Any window size.** In a wide window the list stands next to the element.
+  In a narrow one, as on a phone, one of the two is shown at a time: the
+  button with the magnifier leads to the list with the search field and the
+  filters, and picking an element shows it. *Back*, and the back key of
+  Android, then lead to the list again, with the search as it was left,
+  and from there to what was shown before the search. On a phone held
+  sideways the values stand next to
+  the properties instead of below them.
+- **Menu and settings.** The button with the three lines at the start of
+  the toolbar opens the menu: open a data set, close the one that is shown,
+  compare, settings. The settings choose light or dark colours (or what
+  the system uses) and, on a desktop, whether the clipboard is followed.
+
+Not changeable yet: the axis
+points stored inside a curve or map (those of a common axis are changed at
+their AXIS_PTS object), values typed as hexadecimal or binary, BLOBs.
+Checksums the ECU keeps over its data are not updated by an export.
+
+## Using it
+```
+go run .                              start with an empty window
+go run . ecu.a2l ecu.hex              open a data set at start
+go run . a.a2l a.hex b.a2l b.hex      open two; files are paired by name
+```
+In the window, *Open data set...* (in the menu, and in the empty window)
+asks for the files; leave empty what you
+do not have. A file is read as soon as it is chosen, while you choose the
+others, and its field says what it holds (`17,212 elements`) or why it
+cannot be read. Files can also be dropped onto the window.
+
+On a phone or tablet the files are picked with the file dialog of the
+system. A file picked there belongs to another application, so the viewer
+works on a copy in its own storage and removes the copy when the data set is
+closed. An export goes the same way back: the new file is handed to the
+save dialog of the system, which proposes the new name and asks where to
+keep it. That dialog is the system's: if you pick an existing file in it
+and confirm its question, the system replaces that file; the viewer cannot
+see or prevent this, it only never proposes an existing name.
+
+| Keys | |
+|---|---|
+| Ctrl+O | open a data set |
+| Ctrl+F | go to the search field |
+| Alt+Left, Alt+Right | back, forward |
+| Alt+Home | home: the overview and the whole list |
+| Ctrl+Z, Ctrl+Y | undo, redo (in the edit mode, outside a text field) |
+
+How values are written:
+
+| Mode | Shows |
+|---|---|
+| Physical | converted values with the decimal places of the display format; texts for verbal conversions |
+| Decimal | the internal values of the ECU; the same numbers as the physical ones where the conversion changes nothing |
+| Hex, Binary | the internal values as they are stored, in the width of their data type: two's complement for signed integers, the IEEE 754 pattern for floating point numbers |
+
+Axis points that are not stored (FIX_AXIS) have no bits and stay decimal.
+A CDF file holds physical values only.
+
+A chart always shows physical values. Axis points stand where their
+values put them, so unevenly spaced points are unevenly spaced in the
+chart; an axis of texts, one that does not ascend and an array without
+axes are spaced evenly. Values of texts (verbal conversions) and single
+values have no chart.
+
+## Build
+You need Go 1.22 or newer and, as for every Fyne program, a C compiler
+(see the [Fyne prerequisites](https://docs.fyne.io/started/)). The first
+build takes several minutes.
+
+The viewer needs functions of calibrationReader that are newer than the
+version named in `go.mod`. Until that version is published, build against a
+checkout of the library next to this repository (see below).
+
+## Packages
+`tools/package.sh` builds the package of one system with the
+[fyne packager](https://docs.fyne.io/started/packaging/) and puts it into
+`dist/`:
+```
+go install fyne.io/tools/cmd/fyne@v1.7.5
+tools/package.sh windows      (in Git Bash)
+tools/in-linux.sh             (the Linux package on another system; needs Docker)
+```
+
+| Target | Result | Built where |
+|---|---|---|
+| `windows` | one `.exe` with icon and version; it needs nothing next to it, the script checks that it only uses libraries that are part of Windows | on Windows |
+| `linux` | `.tar.xz` with the program, icon and desktop entry; it uses the OpenGL and X11 or Wayland libraries of the system | on Linux, or in a container with `tools/in-linux.sh` |
+| `macos` | the zipped `.app`, for the processor of the machine or the one named by `GOARCH`; not signed | on a Mac |
+| `android` | `.apk` for 64-bit ARM devices, signed with the debug key of the packager: it installs by hand, a store does not accept it | anywhere with the Android NDK |
+| `ios-simulator` | the app for the simulator of Xcode; a package for a real device needs the certificate and profile of an Apple developer account | on a Mac |
+
+Name, application id and version come from `FyneApp.toml`. The icon is drawn
+in `Icon.svg`; after changing it, `go run ./tools/icon` renders `Icon.png`,
+which the packager uses.
+
+Tried so far: `windows` (the exe starts alone in an empty folder) and
+`android` (in an emulator: picking files, loading, browsing, back key,
+warning symbols, changing a value, undo, redo and
+an export) and `linux` (built in a container on Windows; the packaged
+program was started there with the demo files and showed the data set; it
+needs glibc 2.34 or later). The other two need a Mac and are built by the
+release workflow, which has not run yet.
+
+## Tests and releases on GitHub
+- `.github/workflows/test.yml` runs for every pushed commit and every pull
+  request, on Linux, Windows and macOS: formatting, `go vet`, build and all
+  tests with the race detector. A skipped test fails the run, so a commit is
+  only green when every test really ran.
+- `.github/workflows/release.yml` runs when a tag like `v0.2.0` is pushed:
+  the same tests first, then `tools/package.sh` for every target, then a
+  GitHub release of that tag with the packages. Started by hand in the
+  Actions tab it builds the packages without publishing anything.
+
+Both check out calibrationReader next to this repository; which branch or
+version is named in `.github/actions/setup/action.yml`.
+
+## Working on the library at the same time
+`go.mod` names a published version of calibrationReader. To build against a
+local checkout instead, put both repositories next to each other and create a
+workspace file in this directory. It is ignored by Git:
+```
+go work init . ../calibrationReader
+```
+
+## Tests
+```
+go test ./...
+```
+The tests read the demo files in `../calibrationReader/testing` and are
+skipped without that checkout. The tests of the window run on Fyne's test
+driver and need no display. To look at what they render:
+```
+SCREENSHOT_DIR=/some/folder go test ./ui
+```
+
+## Layout
+```
+main.go        creates the application and the window
+model/         data sets, search, detail rows, value tables, chart data, number formats; no GUI code
+ui/            the widgets; they only display what model prepares
+tools/         package.sh (packages), in-linux.sh (runs it, or the tests, in
+               a Linux container), icon (renders Icon.svg to Icon.png)
+FyneApp.toml   name, application id, version and icon for the packager
+.github/       test and release workflows
+```
