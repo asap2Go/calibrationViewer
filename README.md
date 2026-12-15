@@ -1,3 +1,5 @@
+[![CodeQL](https://github.com/asap2Go/calibrationViewer/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/asap2Go/calibrationViewer/actions/workflows/github-code-scanning/codeql) [![Test](https://github.com/asap2Go/calibrationViewer/actions/workflows/test.yml/badge.svg)](https://github.com/asap2Go/calibrationViewer/actions/workflows/test.yml) [![Release](https://github.com/asap2Go/calibrationViewer/actions/workflows/release.yml/badge.svg)](https://github.com/asap2Go/calibrationViewer/actions/workflows/release.yml)
+
 # calibrationViewer
 
 A viewer for ECU calibration data, for the desktop and for phones and
