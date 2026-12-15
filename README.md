@@ -10,6 +10,23 @@ The reading is done by the [calibrationReader](https://github.com/asap2Go/calibr
 library; the user interface is built with [Fyne](https://fyne.io), so the same
 code runs on Windows, Linux, macOS, Android and iOS.
 
+![A map with its properties, its values as a table and as a chart, next to the list of elements](docs/pictures/desktop.png)
+
+On a phone the window shows one thing at a time: the search, an element
+with its values, a message.
+
+<p>
+  <img src="docs/pictures/phone-search.png" width="32%" alt="The search on a phone: the search field, the filters and entries of two lines">
+  <img src="docs/pictures/phone-element.png" width="32%" alt="A curve on a phone: its properties and its chart">
+  <img src="docs/pictures/phone-message.png" width="32%" alt="A message on a phone: what was found when the files were opened">
+</p>
+
+| Changing values | Comparing data sets |
+|---|---|
+| ![The edit mode in the light colours: a changed value of a map, with undo, redo and export](docs/pictures/edit.png) | ![Two data sets compared: the changed value with the old one struck through, and both states in the chart](docs/pictures/compare.png) |
+
+The pictures show the demo files of calibrationReader.
+
 ## What it does
 - **Data sets.** A data set is a description file, a data file and a CDF
   file, or any part of the three: the A2L alone, the HEX alone, an A2L with
@@ -271,6 +288,11 @@ driver and need no display. To look at what they render:
 ```
 SCREENSHOT_DIR=/some/folder go test ./ui
 ```
+The pictures of this README are made the same way, in twice the
+resolution. After a change of the window, make them again:
+```
+README_PICTURES=$PWD/docs/pictures go test ./ui -run TestReadmePictures
+```
 
 ## Layout
 ```
@@ -279,6 +301,7 @@ model/         data sets, search, detail rows, value tables, chart data, number 
 ui/            the widgets; they only display what model prepares
 tools/         package.sh (packages), in-linux.sh (runs it, or the tests, in
                a Linux container), icon (renders Icon.svg to Icon.png)
+docs/pictures/ the pictures of this README
 FyneApp.toml   name, application id, version and icon for the packager
 .github/       test and release workflows
 ```
