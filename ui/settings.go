@@ -3,7 +3,6 @@ package ui
 import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 )
@@ -61,8 +60,7 @@ func (b *Browser) newSettingsForm() *settingsForm {
 				b.lastClipboard = fyne.CurrentApp().Clipboard().Content()
 			}
 		}
-		hint := widget.NewLabel(textFollowHint)
-		hint.Importance = widget.LowImportance
+		hint := newMuted(textFollowHint, theme.SizeNameText)
 		hint.Wrapping = fyne.TextWrapWord
 		rows = append(rows, f.follow, hint)
 	}
@@ -72,7 +70,5 @@ func (b *Browser) newSettingsForm() *settingsForm {
 
 // showSettings shows the settings.
 func (b *Browser) showSettings() {
-	d := dialog.NewCustom(textSettingsTitle, textOK, b.newSettingsForm().content, b.win)
-	d.Resize(b.fit(fyne.NewSize(460, d.MinSize().Height)))
-	d.Show()
+	b.showSheet(sheetSpec{title: textSettingsTitle, content: b.newSettingsForm().content, width: noteWidth, confirm: textOK, enter: true})
 }

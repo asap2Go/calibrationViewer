@@ -116,11 +116,11 @@ func listRow(b *Browser, id int) (name, kind string) {
 	row := b.list.CreateItem().(*fyne.Container)
 	row.Resize(fyne.NewSize(400, 30))
 	b.list.UpdateItem(id, row)
-	return row.Objects[0].(*widget.Label).Text, row.Objects[2].(*widget.Label).Text
+	return row.Objects[0].(*widget.Label).Text, mutedText(row.Objects[2].(*widget.RichText))
 }
 
 // on reports whether a switch of a filter is on.
-func on(c *widget.Button) bool { return c.Importance == widget.HighImportance }
+func on(c *chip) bool { return c.On }
 
 // rowNamed returns the index of the property row with the given name.
 func rowNamed(t *testing.T, b *Browser, name string) int {
@@ -169,7 +169,7 @@ func TestOverviewAndList(t *testing.T) {
 	if b.welcome.Visible() || !b.browser.Visible() || menuItem(t, b, textClose).Disabled {
 		t.Error("the data set is not shown")
 	}
-	if b.title.Text != "OVERVIEW   ASAP2_Demo_V171" || b.setRow.Visible() || b.origin.Visible() {
+	if mutedText(b.kind) != "OVERVIEW" || b.title.Text != "ASAP2_Demo_V171" || b.setRow.Visible() || b.origin.Visible() {
 		t.Errorf("title %q, or a single data set is offered as a choice", b.title.Text)
 	}
 	if w.Canvas().Overlays().Top() != nil {
@@ -194,12 +194,12 @@ func TestOverviewAndList(t *testing.T) {
 	}
 	row := b.list.CreateItem().(*fyne.Container)
 	b.list.UpdateItem(0, row)
-	if name, kind := row.Objects[0].(*widget.Label).Text, row.Objects[2].(*widget.Label).Text; name != "ASAM.C.CUBOID.COM_AXIS.FIX_AXIS.STD_AXIS" || kind != "CHARACTERISTIC" {
+	if name, kind := row.Objects[0].(*widget.Label).Text, mutedText(row.Objects[2].(*widget.RichText)); name != "ASAM.C.CUBOID.COM_AXIS.FIX_AXIS.STD_AXIS" || kind != "Characteristic" {
 		t.Errorf("list row: %q %q", name, kind)
 	}
 	// selecting it shows it
 	b.list.Select(0)
-	if b.detail.Ref != characteristic("ASAM.C.CUBOID.COM_AXIS.FIX_AXIS.STD_AXIS") || b.title.Text != "CHARACTERISTIC   ASAM.C.CUBOID.COM_AXIS.FIX_AXIS.STD_AXIS" {
+	if b.detail.Ref != characteristic("ASAM.C.CUBOID.COM_AXIS.FIX_AXIS.STD_AXIS") || mutedText(b.kind) != "CHARACTERISTIC" || b.title.Text != "ASAM.C.CUBOID.COM_AXIS.FIX_AXIS.STD_AXIS" {
 		t.Errorf("shown: %v, %q", b.detail.Ref, b.title.Text)
 	}
 	if b.description.Text != "CUBOID with COM_AXIS, FIX _AXIS, STD_AXIS" {
@@ -427,7 +427,7 @@ func TestKindFilter(t *testing.T) {
 	// what a user looks for most comes first, written as words
 	var texts []string
 	for _, o := range b.kindBar.Objects[:6] {
-		texts = append(texts, o.(*widget.Button).Text)
+		texts = append(texts, o.(*chip).Text)
 	}
 	want := []string{"All (341)", "Characteristic (107)", "Measurement (31)", "Axis points (3)", "System constant (3)", "CDF object (86)"}
 	if !reflect.DeepEqual(texts, want) {
@@ -500,7 +500,7 @@ func TestSeveralDatasets(t *testing.T) {
 	// the same element of both stands together, each with its data set
 	first, _ := listRow(b, 0)
 	second, kind := listRow(b, 1)
-	if !strings.HasPrefix(first, "[1] ASAM.") || second != "[2]"+first[3:] || kind != "CHARACTERISTIC" {
+	if !strings.HasPrefix(first, "[1] ASAM.") || second != "[2]"+first[3:] || kind != "Characteristic" {
 		t.Errorf("rows: %q, %q, %q", first, second, kind)
 	}
 	// without data file there are no values
@@ -731,7 +731,7 @@ func TestOpenDialog(t *testing.T) {
 		t.Errorf("a path that names no file: %q", description.status.Text)
 	}
 	description.entry.SetText(` "` + demo.A2L + `" `) // as pasted from the file manager
-	if description.part == nil || description.status.Text != "250 elements" || description.status.Importance != widget.LowImportance {
+	if description.part == nil || description.status.Text != "250 elements" || description.status.Importance != widget.SuccessImportance {
 		t.Fatalf("description file: %q", description.status.Text)
 	}
 	// a file that is not what the field is for
@@ -740,7 +740,7 @@ func TestOpenDialog(t *testing.T) {
 		t.Errorf("description file as data file: %q, importance %v", data.status.Text, data.status.Importance)
 	}
 	data.entry.SetText(demo.Data)
-	if data.status.Text != "137,324 bytes in 3 blocks" || data.status.Importance != widget.LowImportance {
+	if data.status.Text != "137,324 bytes in 3 blocks" || data.status.Importance != widget.SuccessImportance {
 		t.Errorf("data file: %q", data.status.Text)
 	}
 	read := description.part
@@ -875,8 +875,9 @@ func testWindowSizes(t *testing.T, th fyne.Theme, prefix string) {
 		if c.compact != b.pages.Visible() || c.compact == b.listPane.Visible() || !b.detailPane.Visible() {
 			t.Errorf("%s: list visible %v, detail visible %v, button visible %v", c.name, b.listPane.Visible(), b.detailPane.Visible(), b.pages.Visible())
 		}
-		if (b.home.Text == "") != c.compact || (b.back.Text == "") != c.compact {
-			t.Errorf("%s: button texts %q %q", c.name, b.home.Text, b.back.Text)
+		// the steps are symbols everywhere; the mode has its name where there is room
+		if b.home.Text != "" || b.back.Text != "" || (b.edit.Text == "") != c.compact {
+			t.Errorf("%s: button texts %q %q %q", c.name, b.home.Text, b.back.Text, b.edit.Text)
 		}
 		if b.detail.Ref != cuboid {
 			t.Errorf("%s: the shown element changed to %v", c.name, b.detail.Ref)
@@ -892,9 +893,12 @@ func TestCompactNavigation(t *testing.T) {
 		t.Fatalf("empty phone window: compact %v, content %v needs %v", b.compact, b.content.Size(), b.content.MinSize())
 	}
 	// the welcome text takes more lines here, and the button stays below it
-	text, button := b.welcome.Objects[1], b.welcome.Objects[2]
-	if end := text.Position().Y + text.MinSize().Height; button.Position().Y < end-0.5 {
-		t.Errorf("the open button starts at %v, the text above it ends at %v", button.Position().Y, end)
+	place := fyne.CurrentApp().Driver().AbsolutePositionForObject
+	if end, start := place(b.welcomeText).Y+b.welcomeText.MinSize().Height, place(b.open).Y; start < end-0.5 {
+		t.Errorf("the open button starts at %v, the text above it ends at %v", start, end)
+	}
+	if box := b.welcome.Objects[0]; box.Position().X < 0 || box.Position().Y < 0 || box.Position().Y+box.Size().Height > b.welcome.Size().Height {
+		t.Errorf("the welcome is at %v with %v in %v", box.Position(), box.Size(), b.welcome.Size())
 	}
 	d := loadInto(t, b, demo)
 	// a loaded data set shows its overview
@@ -924,7 +928,16 @@ func TestCompactNavigation(t *testing.T) {
 	}
 	// back leads the way that was gone: to the element the link was on,
 	// to the search it was chosen in, to what was shown before the search
-	for name, back := range map[string]func(){"key": b.backKey, "button": func() { test.Tap(b.back) }} {
+	// the button is the one that is shown: in the toolbar, or in the first
+	// row of the list, which takes the place of the toolbar
+	button := func() {
+		if b.onList {
+			test.Tap(b.listBack)
+		} else {
+			test.Tap(b.back)
+		}
+	}
+	for name, back := range map[string]func(){"key": b.backKey, "button": button} {
 		if b.back.Disabled() {
 			t.Fatalf("%s: back is disabled on %v", name, b.detail.Ref)
 		}
@@ -939,8 +952,8 @@ func TestCompactNavigation(t *testing.T) {
 		if b.back.Disabled() || b.forward.Disabled() {
 			t.Errorf("%s: in the search an element was left for back is disabled %v, forward %v", name, b.back.Disabled(), b.forward.Disabled())
 		}
-		// forward leads to the element again, and back to the search
-		test.Tap(b.forward)
+		// forward (Alt+Right) leads to the element again, and back to the search
+		b.goForward()
 		if b.onList || b.detail.Kind != "CHARACTERISTIC" {
 			t.Errorf("%s, forward from the search: on list %v, %v", name, b.onList, b.detail.Ref)
 		}
@@ -962,11 +975,11 @@ func TestCompactNavigation(t *testing.T) {
 	// a search that was opened from an element and left without a choice
 	// leads back to that element
 	test.Tap(b.pages)
-	if !b.onList || b.back.Disabled() {
-		t.Fatalf("the search: on list %v, back disabled %v", b.onList, b.back.Disabled())
+	if !b.onList || b.back.Disabled() || !b.listBack.Visible() || b.bars.Visible() {
+		t.Fatalf("the search: on list %v, back disabled %v, its button shown %v, toolbar shown %v", b.onList, b.back.Disabled(), b.listBack.Visible(), b.bars.Visible())
 	}
-	test.Tap(b.back)
-	if b.onList || b.detail.Kind != "RECORD_LAYOUT" {
+	test.Tap(b.listBack)
+	if b.onList || b.detail.Kind != "RECORD_LAYOUT" || !b.bars.Visible() {
 		t.Errorf("back from the search: on list %v, %v", b.onList, b.detail.Ref)
 	}
 	// the same element chosen in the search again: back leads to the search
@@ -977,7 +990,7 @@ func TestCompactNavigation(t *testing.T) {
 		t.Fatalf("chosen again: on list %v, %v", b.onList, b.detail.Ref)
 	}
 	test.Tap(b.back)
-	if !b.onList || b.search.Text != "RL.FNC.SWORD.ROW_DIR" {
+	if !b.onList || b.search.Text != "RL.FNC.SWORD.ROW_DIR" || !b.clear.Active {
 		t.Errorf("back to the second search: on list %v, search %q", b.onList, b.search.Text)
 	}
 	b.search.SetText("")
@@ -992,7 +1005,7 @@ func TestCompactNavigation(t *testing.T) {
 	w.Canvas().Overlays().Remove(w.Canvas().Overlays().Top())
 	// growing the window shows both again
 	w.Resize(fyne.NewSize(1280, 800))
-	if b.compact || !b.listPane.Visible() || !b.detailPane.Visible() || b.pages.Visible() || b.home.Text != textHome {
+	if b.compact || !b.listPane.Visible() || !b.detailPane.Visible() || b.pages.Visible() || b.edit.Text != textEdit || !b.bars.Visible() {
 		t.Error("the wide arrangement did not come back")
 	}
 	_ = d
@@ -1424,7 +1437,7 @@ func TestMenuAndHome(t *testing.T) {
 	}
 
 	// on a phone the button with the magnifier leads to the list with the
-	// search field, and home from there to the overview
+	// search field, and home (Alt+Home there) from the list to the overview
 	w.Resize(fyne.NewSize(390, 844))
 	if b.pages.Icon.Name() != theme.SearchIcon().Name() {
 		t.Errorf("the button to the list shows %s", b.pages.Icon.Name())
@@ -1434,7 +1447,7 @@ func TestMenuAndHome(t *testing.T) {
 	if !b.onList || !b.search.Visible() || !b.kindRow.Visible() || w.Canvas().Focused() != b.search {
 		t.Fatal("the magnifier does not lead to search field and kinds")
 	}
-	test.Tap(b.home)
+	b.goHome()
 	capture(t, w, "phone_home")
 	if b.onList || b.detail.Kind != model.KindOverview {
 		t.Errorf("home on a phone: on the list %v, shown %v", b.onList, b.detail.Ref)

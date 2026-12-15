@@ -79,29 +79,34 @@ type Browser struct {
 	activity                         *widget.Activity
 	status                           *widget.Label
 	toolbar                          fyne.CanvasObject
+	bars                             *fyne.Container // the toolbar and the bar of the edit mode
+	sheets                           []*sheet        // the dialogs that are shown, see dialog.go
 
-	browser    fyne.CanvasObject // everything below the toolbar
-	panes      *container.Split
-	listPane   fyne.CanvasObject
-	detailPane fyne.CanvasObject
-	welcome    *fyne.Container
+	browser     fyne.CanvasObject // everything below the toolbar
+	panes       *container.Split
+	listPane    fyne.CanvasObject
+	detailPane  fyne.CanvasObject
+	welcome     *fyne.Container
+	welcomeText *widget.Label
 	// the filters of the list, see filter.go
 	kindRow      fyne.CanvasObject
 	kindBar      *fyne.Container
-	kindChips    map[string]*widget.Button // by kind; "" is the switch for all kinds
+	shownKinds   []string         // the kinds that have a switch
+	shownSets    []*model.Dataset // the data sets that have a switch
+	kindChips    map[string]*chip // by kind; "" is the switch for all kinds
 	chosenKinds  map[string]bool
 	setRow       fyne.CanvasObject // shown with several data sets
 	setBar       *fyne.Container
-	setChips     []*widget.Button        // one per open data set
+	setChips     []*chip                 // one per open data set
 	excluded     map[*model.Dataset]bool // data sets the list leaves out
-	withMessages *widget.Button
+	withMessages *chip
 	onlyMessages bool
 	hits         []model.Hit // what the list shows, outside the comparison
 
 	// the comparison, see compare.go
 	comparing     bool
 	compareBar    fyne.CanvasObject
-	different     *widget.Button
+	different     *chip
 	endCompare    *widget.Button
 	onlyDifferent bool
 	common        []model.Common // the objects that can be compared
@@ -111,9 +116,13 @@ type Browser struct {
 	warningMark *widget.Icon
 	warningLink *widget.Hyperlink
 	search      *widget.Entry
+	clear       *eraser        // empties the search field
+	listBack    *widget.Button // leaves the list when it is a page of its own
 	list        *widget.List
+	noHits      fyne.CanvasObject // in place of a list without entries
 	count       *widget.Label
 
+	kind               *widget.RichText // the kind of the shown element, above its name
 	title, description *widget.Label
 	origin             *widget.Label // the data set of the shown element, with several open
 	// moduleRow offers the modules of a description file that has several
@@ -148,33 +157,13 @@ func NewBrowser(win fyne.Window) *Browser {
 	os.RemoveAll(importRoot()) // what a run that was killed left behind
 	b.touch = fyne.CurrentDevice().IsMobile()
 	b.baseTheme = fyne.CurrentApp().Settings().Theme()
+	if _, ok := b.baseTheme.(sized); !ok {
+		b.baseTheme = sized{b.baseTheme} // for the texts of the dialogs
+	}
 	b.applyAppearance()
 
-	b.menu = widget.NewButtonWithIcon("", theme.MenuIcon(), b.showMenu)
-	b.home = widget.NewButtonWithIcon(textHome, theme.HomeIcon(), b.goHome)
-	b.back = widget.NewButtonWithIcon(textBack, theme.NavigateBackIcon(), func() { b.goBack() })
-	b.forward = widget.NewButtonWithIcon(textForward, theme.NavigateNextIcon(), func() { b.goForward() })
-	b.pages = widget.NewButtonWithIcon("", theme.SearchIcon(), b.searchTapped)
-	b.edit = widget.NewButtonWithIcon(textEdit, theme.DocumentCreateIcon(), func() { b.setEditing(!b.editing) })
-	editBar := b.buildEditBar()
-	b.activity = widget.NewActivity()
-	b.activity.Hide()
-	b.status = widget.NewLabel("")
-	b.status.Truncation = fyne.TextTruncateEllipsis
-	buttons := container.NewHBox(b.menu, widget.NewSeparator(), b.home, b.back, b.forward, b.pages, b.edit)
-	b.toolbar = container.NewBorder(nil, nil, buttons, b.activity, b.status)
-
-	text := textWelcome
-	if !b.touch {
-		text += "\n\n" + textWelcomeDrop
-	}
-	welcome := widget.NewLabel(text)
-	welcome.Alignment = fyne.TextAlignCenter
-	welcome.Wrapping = fyne.TextWrapWord
-	// the menu has it too; here it is what a first look finds
-	b.open = widget.NewButtonWithIcon(textOpen, theme.FolderOpenIcon(), b.showOpenDialog)
-	b.open.Importance = widget.HighImportance
-	b.welcome = container.NewVBox(widget.NewLabel(""), welcome, container.NewCenter(b.open))
+	b.bars = b.buildBars()
+	b.welcome = b.buildWelcome()
 
 	b.listPane = b.buildList()
 	b.detailPane = b.buildDetail()
@@ -182,10 +171,11 @@ func NewBrowser(win fyne.Window) *Browser {
 	b.panes.SetOffset(0.32)
 	b.browser = b.panes
 	b.setCompact(false)
-	view := container.NewBorder(container.NewVBox(b.toolbar, editBar), nil, nil, nil, container.New(&adaptiveLayout{b}, b.welcome, b.browser))
-	// the view pads itself, so that its background reaches the edges of the window
+	// The bars reach the edges of the window; what is below them keeps a
+	// distance, and the background lies below everything.
 	win.SetPadded(false)
-	b.content = container.NewStack(newBackground(), container.NewPadded(view))
+	b.content = container.NewStack(newBackground(), container.NewBorder(b.bars, nil, nil, nil,
+		container.NewPadded(container.New(&adaptiveLayout{b}, b.welcome, b.browser))))
 
 	win.SetOnDropped(func(_ fyne.Position, uris []fyne.URI) {
 		paths := make([]string, len(uris))
@@ -194,22 +184,26 @@ func NewBrowser(win fyne.Window) *Browser {
 		}
 		b.OpenPaths(paths)
 	})
-	shortcut := func(key fyne.KeyName, mod fyne.KeyModifier, fn func()) {
-		win.Canvas().AddShortcut(&desktop.CustomShortcut{KeyName: key, Modifier: mod}, func(fyne.Shortcut) { fn() })
+	// a dialog must be answered first: the shortcuts wait for that
+	behind := func(fn func()) func(fyne.Shortcut) {
+		return func(fyne.Shortcut) {
+			if b.topSheet() == nil {
+				fn()
+			}
+		}
 	}
-	shortcut(fyne.KeyF, fyne.KeyModifierShortcutDefault, func() { win.Canvas().Focus(b.search) })
+	shortcut := func(key fyne.KeyName, mod fyne.KeyModifier, fn func()) {
+		win.Canvas().AddShortcut(&desktop.CustomShortcut{KeyName: key, Modifier: mod}, behind(fn))
+	}
+	shortcut(fyne.KeyF, fyne.KeyModifierShortcutDefault, b.focusSearch)
 	shortcut(fyne.KeyO, fyne.KeyModifierShortcutDefault, b.showOpenDialog)
 	shortcut(fyne.KeyHome, fyne.KeyModifierAlt, b.goHome)
 	shortcut(fyne.KeyLeft, fyne.KeyModifierAlt, func() { b.goBack() })
 	shortcut(fyne.KeyRight, fyne.KeyModifierAlt, func() { b.goForward() })
-	win.Canvas().AddShortcut(&fyne.ShortcutUndo{}, func(fyne.Shortcut) { b.undoChange() })
-	win.Canvas().AddShortcut(&fyne.ShortcutRedo{}, func(fyne.Shortcut) { b.redoChange() })
+	win.Canvas().AddShortcut(&fyne.ShortcutUndo{}, behind(b.undoChange))
+	win.Canvas().AddShortcut(&fyne.ShortcutRedo{}, behind(b.redoChange))
 	win.SetCloseIntercept(b.quit)
-	win.Canvas().SetOnTypedKey(func(ev *fyne.KeyEvent) {
-		if ev.Name == mobile.KeyBack {
-			b.backKey()
-		}
-	})
+	win.Canvas().SetOnTypedKey(b.typedKey)
 
 	fyne.CurrentApp().Lifecycle().SetOnEnteredForeground(func() { fyne.Do(b.cameToFront) })
 
@@ -251,34 +245,36 @@ func (l *adaptiveLayout) MinSize([]fyne.CanvasObject) fyne.Size {
 }
 
 // setCompact switches between the two arrangements. In the compact one the
-// buttons of the toolbar lose their texts and a further button changes
-// between list and detail.
+// buttons of the toolbar lose their texts, a further button leads to the
+// list, and the entries of the list take two lines.
 func (b *Browser) setCompact(compact bool) {
 	b.compact = compact
-	for button, text := range map[*widget.Button]string{b.home: textHome, b.back: textBack, b.forward: textForward,
-		b.edit: textEdit, b.undo: textUndo, b.redo: textRedo, b.export: textExport} {
+	for button, text := range map[*widget.Button]string{b.edit: textEdit, b.undo: textUndo, b.redo: textRedo, b.export: textExport} {
 		if compact {
 			text = ""
 		}
 		button.SetText(text)
 	}
 	setVisible(b.pages, compact)
+	b.list.Refresh() // the height of an entry is another one
 	b.showPanes()
 	b.toolbar.Refresh()
 }
 
 // showPanes shows list and detail side by side, or the one of them that is
-// chosen in the compact arrangement.
+// chosen in the compact arrangement. There the list is a page of its own,
+// as the search of an application on a phone is: its first row holds the
+// way back and the search field, and takes the place of the toolbar.
 func (b *Browser) showPanes() {
+	alone := b.compact && b.onList
 	setVisible(b.listPane, !b.compact || b.onList)
 	setVisible(b.detailPane, !b.compact || !b.onList)
-	// the button names where it leads: to the list with the search field
-	// and the choice of kind, or back to the element
-	if b.onList {
-		b.pages.SetIcon(theme.DocumentIcon())
-	} else {
-		b.pages.SetIcon(theme.SearchIcon())
+	setVisible(b.listBack, alone)
+	if b.bars.Visible() == alone {
+		setVisible(b.bars, !alone)
+		b.content.Refresh() // what is below the bars moves
 	}
+	b.listTop.Refresh()
 	b.panes.Refresh()
 	b.updateHistoryButtons() // where back leads depends on what is shown
 	b.syncList()             // and so does whether the list marks the shown element
@@ -301,12 +297,33 @@ func (b *Browser) togglePage() {
 }
 
 // searchTapped is the button with the magnifier of the compact
-// arrangement: it leads to the list, ready to type a search text, and from
-// the list back to the element.
+// arrangement: it leads to the list, ready to type a search text.
 func (b *Browser) searchTapped() {
-	b.togglePage()
-	if b.onList {
-		b.win.Canvas().Focus(b.search)
+	if !b.onList {
+		b.togglePage()
+	}
+	b.win.Canvas().Focus(b.search)
+}
+
+// focusSearch puts the cursor into the search field, wherever that is.
+func (b *Browser) focusSearch() {
+	if b.current == nil {
+		return
+	}
+	if b.compact {
+		b.searchTapped()
+		return
+	}
+	b.win.Canvas().Focus(b.search)
+}
+
+// leaveList is the way back in the first row of the list where the list
+// is a page of its own. It goes back like the button of the toolbar, which
+// is not shown there, and always leaves the list: with nothing to go back
+// to it shows the element again.
+func (b *Browser) leaveList() {
+	if !b.goBack() {
+		b.showDetail()
 	}
 }
 
@@ -394,17 +411,31 @@ func (b *Browser) buildList() fyne.CanvasObject {
 		}
 	}
 	b.warning = container.NewBorder(nil, nil, b.warningMark, nil, b.warningLink)
+	// the parts of the field are set before it is drawn for the first
+	// time: it takes them into its picture only then
 	b.search = widget.NewEntry()
-	b.search.SetPlaceHolder(textSearch)
-	b.search.OnChanged = func(string) { b.applyFilter() }
-	b.withMessages = widget.NewButtonWithIcon("", theme.WarningIcon(), func() {
+	b.search.PlaceHolder = textSearch
+	b.search.Icon = theme.SearchIcon()
+	b.clear = newEraser(func() {
+		b.search.SetText("")
+		b.win.Canvas().Focus(b.search)
+	})
+	b.search.ActionItem = b.clear
+	b.search.OnChanged = func(string) {
+		b.syncClear()
+		b.applyFilter()
+	}
+	b.listBack = widget.NewButtonWithIcon("", theme.NavigateBackIcon(), b.leaveList)
+	b.listBack.Importance = widget.LowImportance
+	b.listBack.Hide()
+	b.withMessages = newChip(theme.WarningIcon(), func() {
 		b.onlyMessages = !b.onlyMessages
 		b.filtersChanged()
 	})
 	b.kindBar = container.NewHBox()
-	b.kindRow = container.NewHScroll(b.kindBar)
 	b.setBar = container.NewHBox()
-	b.setRow = container.NewHScroll(b.setBar)
+	b.kindRow = switchRow(b.kindBar)
+	b.setRow = switchRow(b.setBar)
 	b.count = widget.NewLabel("")
 
 	b.list = widget.NewList(
@@ -412,23 +443,37 @@ func (b *Browser) buildList() fyne.CanvasObject {
 		func() fyne.CanvasObject {
 			name := widget.NewLabel("")
 			name.Truncation = fyne.TextTruncateEllipsis
-			kind := widget.NewLabel("")
-			kind.Importance = widget.LowImportance
-			kind.Alignment = fyne.TextAlignTrailing
+			kind := newMuted("", theme.SizeNameText)
+			alignMuted(kind, fyne.TextAlignTrailing)
 			kind.Truncation = fyne.TextTruncateEllipsis
-			return container.New(entryLayout{}, name, widget.NewIcon(nil), kind)
+			second := newMuted("", theme.SizeNameText)
+			second.Truncation = fyne.TextTruncateEllipsis
+			return container.New(&entryLayout{b}, name, widget.NewIcon(nil), kind, second)
 		},
 		b.listRow)
 	b.list.OnSelected = b.listSelected
+	nothing := widget.NewLabel(textNoHits)
+	nothing.Alignment = fyne.TextAlignCenter
+	nothing.Wrapping = fyne.TextWrapWord
+	b.noHits = container.NewVBox(widget.NewLabel(""), nothing, container.NewCenter(widget.NewButton(textResetFilters, b.resetFilters)))
+	b.noHits.Hide()
 	b.warning.Hide()
-	b.listTop = container.NewVBox(container.NewBorder(nil, nil, nil, b.withMessages, b.search),
+	b.listTop = container.NewVBox(container.NewBorder(nil, nil, b.listBack, b.withMessages, b.search),
 		b.kindRow, b.buildCompareBar(), b.setRow, b.warning)
-	return container.NewBorder(b.listTop, b.count, nil, nil, b.list)
+	return container.NewBorder(b.listTop, b.count, nil, nil, container.NewStack(b.list, b.noHits))
+}
+
+// syncClear shows the cross that empties the search field while there is
+// something to empty.
+func (b *Browser) syncClear() {
+	b.clear.SetActive(b.search.Text != "")
 }
 
 // buildDetail builds the right side: the properties of the shown element
 // and, when it has values, the value panel below them.
 func (b *Browser) buildDetail() fyne.CanvasObject {
+	b.kind = newMuted("", theme.SizeNameCaptionText)
+	b.kind.Truncation = fyne.TextTruncateEllipsis
 	b.title = widget.NewLabel("")
 	b.title.TextStyle.Bold = true
 	b.title.SizeName = theme.SizeNameSubHeadingText
@@ -480,7 +525,7 @@ func (b *Browser) buildDetail() fyne.CanvasObject {
 	b.fullBox = container.NewVBox(widget.NewSeparator(), fullScroll)
 	b.fullBox.Hide()
 
-	b.heading = container.NewVBox(titled, b.origin, b.moduleRow, b.description, widget.NewSeparator())
+	b.heading = container.New(&headingLayout{}, b.kind, titled, b.origin, b.moduleRow, b.description, widget.NewSeparator())
 	b.properties = container.NewBorder(b.heading,
 		b.fullBox, nil, nil, b.rows)
 	b.values = newValuePanel()
@@ -571,7 +616,7 @@ func (b *Browser) updateRow(r model.Row, c *fyne.Container) {
 func (b *Browser) OpenPaths(paths []string) {
 	groups, err := model.GroupFiles(paths)
 	if err != nil {
-		b.showNote(textOpenFailed, err.Error())
+		b.showNote(noteError, textOpenFailed, err.Error())
 		return
 	}
 	for _, files := range groups {
@@ -613,7 +658,7 @@ func (b *Browser) loaded(d *model.Dataset, err error) {
 		b.status.SetText("")
 	}
 	if err != nil {
-		b.showNote(textOpenFailed, err.Error())
+		b.showNote(noteError, textOpenFailed, err.Error())
 		return
 	}
 	b.add(d)
@@ -625,7 +670,7 @@ func (b *Browser) add(d *model.Dataset) {
 	b.setCurrent(d)
 	b.showDetail() // the overview
 	if len(d.Warnings) > 0 {
-		b.showNote(textWarning, strings.Join(d.Warnings, "\n\n"))
+		b.showNote(noteWarning, textWarning, strings.Join(d.Warnings, "\n\n"))
 	}
 }
 
@@ -730,7 +775,7 @@ func (b *Browser) selectModule(index int) {
 		return
 	}
 	if err := d.SelectModule(index); err != nil {
-		b.showNote(textOpenFailed, err.Error())
+		b.showNote(noteError, textOpenFailed, err.Error())
 		return
 	}
 	// the history forgets the elements the module does not hold
@@ -812,6 +857,7 @@ func (b *Browser) goHome() {
 	b.comparing, b.common, b.shownCommon = false, nil, nil
 	b.search.Text = "" // without OnChanged: the list is filled once, below
 	b.search.Refresh()
+	b.syncClear()
 	b.filtersChanged()
 	b.navigate(b.current, b.current.Entries()[0].Ref)
 	b.list.ScrollToTop()
@@ -833,7 +879,8 @@ func (b *Browser) show(p place) {
 		return
 	}
 	b.detail = detail
-	b.title.SetText(detail.Kind + "   " + displayName(detail.Name))
+	setMuted(b.kind, detail.Kind)
+	b.title.SetText(displayName(detail.Name))
 	b.showTitleMark(p)
 	b.origin.SetText(fmt.Sprintf(textOrigin, b.setLabel(p.dataset)))
 	setVisible(b.origin, len(b.datasets) > 1 && detail.Kind != model.KindComparison)

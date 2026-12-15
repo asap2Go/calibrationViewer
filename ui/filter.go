@@ -31,13 +31,28 @@ func kindLabel(kind string) string {
 	return strings.ToUpper(words[:1]) + words[1:]
 }
 
-// chip is a switch of a filter.
-func chip(text string, on bool, tapped func()) *widget.Button {
-	c := widget.NewButton(text, tapped)
-	if on {
-		c.Importance = widget.HighImportance
+func sameStrings(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
 	}
-	return c
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
+func sameSets(a, b []*model.Dataset) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
 }
 
 // included returns the open data sets the list draws on.
@@ -116,50 +131,57 @@ func (b *Browser) buildFilters() {
 	}
 	sort.Strings(kinds[first:])
 
-	b.kindChips = map[string]*widget.Button{}
-	all := chip(fmt.Sprintf("%s (%s)", textAllKinds, model.Thousands(total)), len(b.chosenKinds) == 0, func() {
-		b.chosenKinds = map[string]bool{}
-		b.filtersChanged()
-	})
-	b.kindChips[""] = all
-	b.kindBar.Objects = []fyne.CanvasObject{all}
-	for _, kind := range kinds {
-		kind := kind
-		c := chip(fmt.Sprintf("%s (%s)", kindLabel(kind), model.Thousands(counts[kind])), b.chosenKinds[kind], func() {
-			if b.chosenKinds[kind] {
-				delete(b.chosenKinds, kind)
-			} else {
-				b.chosenKinds[kind] = true
-			}
+	// The switches stay the same objects as long as they stand for the
+	// same kinds and data sets: only their texts and their state change.
+	// New ones are made when a data set comes or goes.
+	if !sameStrings(kinds, b.shownKinds) || b.kindChips == nil {
+		b.shownKinds = kinds
+		b.kindChips = map[string]*chip{"": newChip(nil, func() {
+			b.chosenKinds = map[string]bool{}
 			b.filtersChanged()
-		})
-		b.kindChips[kind] = c
-		b.kindBar.Add(c)
+		})}
+		b.kindBar.Objects = []fyne.CanvasObject{b.kindChips[""]}
+		for _, kind := range kinds {
+			kind := kind
+			b.kindChips[kind] = newChip(nil, func() {
+				if b.chosenKinds[kind] {
+					delete(b.chosenKinds, kind)
+				} else {
+					b.chosenKinds[kind] = true
+				}
+				b.filtersChanged()
+			})
+			b.kindBar.Add(b.kindChips[kind])
+		}
 	}
-	b.kindBar.Refresh()
-
-	b.setChips = nil
-	b.setBar.Objects = nil
-	for _, d := range b.datasets {
-		d := d
-		c := chip(shortened(b.setLabel(d)), !b.excluded[d], func() { b.toggleSet(d) })
-		b.setChips = append(b.setChips, c)
-		b.setBar.Add(c)
+	b.kindChips[""].Set(fmt.Sprintf("%s (%s)", textAllKinds, model.Thousands(total)), len(b.chosenKinds) == 0)
+	for _, kind := range kinds {
+		b.kindChips[kind].Set(fmt.Sprintf("%s (%s)", kindLabel(kind), model.Thousands(counts[kind])), b.chosenKinds[kind])
 	}
-	b.setBar.Refresh()
+	if !sameSets(b.datasets, b.shownSets) {
+		b.shownSets = append([]*model.Dataset(nil), b.datasets...)
+		b.setChips = nil
+		b.setBar.Objects = nil
+		for _, d := range b.datasets {
+			d := d
+			c := newChip(nil, func() { b.toggleSet(d) })
+			b.setChips = append(b.setChips, c)
+			b.setBar.Add(c)
+		}
+	}
+	for i, d := range b.datasets {
+		b.setChips[i].Set(shortened(b.setLabel(d)), !b.excluded[d])
+	}
 	setVisible(b.setRow, len(b.datasets) > 1)
 
-	b.withMessages.SetText(model.Thousands(affected))
-	b.withMessages.Importance = widget.MediumImportance
-	if b.onlyMessages {
-		b.withMessages.Importance = widget.HighImportance
-	}
+	b.withMessages.Set(model.Thousands(affected), b.onlyMessages)
 	if affected == 0 && !b.onlyMessages || b.comparing {
 		b.withMessages.Disable()
 	} else {
 		b.withMessages.Enable()
 	}
-	b.withMessages.Refresh()
+	b.kindBar.Refresh() // the switches have other widths now
+	b.setBar.Refresh()
 
 	setVisible(b.kindRow, !b.comparing)
 	setVisible(b.compareBar, b.comparing)
@@ -240,7 +262,20 @@ func (b *Browser) fillList() {
 		b.hits = model.FilterAll(sets, b.query())
 		b.count.SetText(fmt.Sprintf(textCount, model.Thousands(len(b.hits)), model.Thousands(total)))
 	}
+	setVisible(b.noHits, b.listLength() == 0)
 	b.list.Refresh()
+}
+
+// resetFilters takes back what keeps entries out of the list: the search
+// text, the kinds and the switches for messages and differences. The
+// choice of data sets and the comparison stay.
+func (b *Browser) resetFilters() {
+	b.chosenKinds = map[string]bool{}
+	b.onlyMessages, b.onlyDifferent = false, false
+	b.search.Text = "" // without OnChanged: the list is filled once, below
+	b.search.Refresh()
+	b.syncClear()
+	b.filtersChanged()
 }
 
 // listLength, listRow and listSelected are the list: the hits of the
@@ -252,20 +287,27 @@ func (b *Browser) listLength() int {
 	return len(b.hits)
 }
 
+// listRow fills an entry of the list: its name, the symbol of its
+// messages, and what it is. The latter is written twice, for the two
+// forms of an entry (see entryLayout): alone for the right end of the
+// line, and with the description for a line of its own.
 func (b *Browser) listRow(id widget.ListItemID, o fyne.CanvasObject) {
 	if id < 0 || id >= b.listLength() {
 		return
 	}
 	row := o.(*fyne.Container)
-	name, mark, kind := row.Objects[0].(*widget.Label), row.Objects[1].(*widget.Icon), row.Objects[2].(*widget.Label)
+	name, mark := row.Objects[0].(*widget.Label), row.Objects[1].(*widget.Icon)
+	kind, second := row.Objects[2].(*widget.RichText), row.Objects[3].(*widget.RichText)
 	if b.comparing {
 		c := &b.common[b.shownCommon[id]]
 		name.SetText(displayName(c.Name))
 		setMark(mark, model.Fine)
-		kind.SetText(textEqual)
+		state := textEqual
 		if c.Differs {
-			kind.SetText(textDifferent)
+			state = textDifferent
 		}
+		setMuted(kind, state)
+		setMuted(second, state)
 	} else {
 		h := b.hits[id]
 		e := h.Entry()
@@ -275,9 +317,14 @@ func (b *Browser) listRow(id widget.ListItemID, o fyne.CanvasObject) {
 		}
 		name.SetText(text)
 		setMark(mark, e.Severity)
-		kind.SetText(e.Kind)
+		what := kindLabel(e.Kind)
+		setMuted(kind, what)
+		if e.Description != "" {
+			what += "  ·  " + e.Description
+		}
+		setMuted(second, what)
 	}
-	row.Layout.Layout(row.Objects, row.Size()) // name and kind have new widths
+	row.Layout.Layout(row.Objects, row.Size()) // the parts have new widths
 }
 
 func (b *Browser) listSelected(id widget.ListItemID) {

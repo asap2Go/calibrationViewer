@@ -102,7 +102,6 @@ func newValuePanel() *valuePanel {
 
 	p.hint = widget.NewLabel("")
 	p.hint.Truncation = fyne.TextTruncateEllipsis
-	p.hint.Importance = widget.LowImportance
 	p.cell = widget.NewLabel("")
 	p.cell.TextStyle.Bold = true
 	p.input = widget.NewEntry()

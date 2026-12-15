@@ -10,25 +10,17 @@ import (
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/storage"
+	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/asap2Go/calibrationViewer/model"
 )
 
-// fit returns the wanted size of a dialog, or what the window has room for.
+// fit returns the wanted size of a file dialog, or what the window has room for.
 func (b *Browser) fit(want fyne.Size) fyne.Size {
 	const margin = 24
 	window := b.win.Canvas().Size()
 	return fyne.NewSize(fyne.Min(want.Width, window.Width-margin), fyne.Min(want.Height, window.Height-margin))
-}
-
-// showNote shows a message the user has to confirm.
-func (b *Browser) showNote(title, text string) {
-	label := widget.NewLabel(text)
-	label.Wrapping = fyne.TextWrapWord
-	scroll := container.NewVScroll(label)
-	scroll.SetMinSize(b.fit(fyne.NewSize(520, 150)).SubtractWidthHeight(40, 0))
-	dialog.ShowCustom(title, textOK, scroll, b.win)
 }
 
 // openForm is the content of the dialog that asks for the files of a data
@@ -58,8 +50,7 @@ func (b *Browser) newOpenForm() *openForm {
 		b.newFileField(model.DataFile, textFileData, ".hex", ".s19"),
 		b.newFileField(model.CDFFile, textFileCDF, ".cdfx", ".cdf"),
 	}}
-	hint := widget.NewLabel(textOpenHint)
-	hint.Importance = widget.LowImportance
+	hint := newMuted(textOpenHint, theme.SizeNameText)
 	hint.Wrapping = fyne.TextWrapWord
 	// label above field: that fits a phone as well as a wide window
 	f.content = container.NewVBox(f.fields[0].row, f.fields[1].row, f.fields[2].row, hint)
@@ -89,9 +80,8 @@ func (f *openForm) closed(ok bool) {
 // showOpenDialog asks for the files of a data set and opens it.
 func (b *Browser) showOpenDialog() {
 	form := b.newOpenForm()
-	d := dialog.NewCustomConfirm(textOpenTitle, textOpenConfirm, textCancel, form.content, form.closed, b.win)
-	d.Resize(b.fit(fyne.NewSize(680, d.MinSize().Height)))
-	d.Show()
+	b.showSheet(sheetSpec{title: textOpenTitle, content: form.content, width: formWidth,
+		confirm: textOpenConfirm, cancel: textCancel, done: form.closed, focus: form.fields[0].entry})
 }
 
 // cleanPath removes the blanks and quotation marks around a pasted path.
@@ -105,7 +95,7 @@ func (b *Browser) newFileField(kind model.FileKind, label string, extensions ...
 	f := &fileField{b: b, kind: kind, entry: widget.NewEntry(), status: widget.NewLabel("")}
 	f.entry.OnChanged = f.changed
 	f.status.Truncation = fyne.TextTruncateEllipsis
-	browse := widget.NewButton(textBrowse, func() {
+	browse := widget.NewButtonWithIcon(textBrowse, theme.FolderOpenIcon(), func() {
 		fd := dialog.NewFileOpen(func(file fyne.URIReadCloser, err error) {
 			b.picked(f.entry, file, err)
 		}, b.win)
@@ -133,7 +123,7 @@ func (f *fileField) changed(text string) {
 		return
 	}
 	f.part = nil
-	f.status.Importance = widget.LowImportance
+	f.status.Importance = widget.MediumImportance
 	f.status.SetText("")
 	if info, err := os.Stat(path); path == "" || err != nil || info.IsDir() {
 		return
@@ -145,6 +135,9 @@ func (f *fileField) changed(text string) {
 		if f.part != part {
 			return // the user has chosen another file meanwhile
 		}
+		// what the file holds, in the colour of what went well, or why
+		// it cannot be read
+		f.status.Importance = widget.SuccessImportance
 		if part.Err() != nil {
 			f.status.Importance = widget.DangerImportance
 		}
@@ -171,7 +164,7 @@ func (b *Browser) picked(entry *widget.Entry, file fyne.URIReadCloser, err error
 	fyne.Do(func() {
 		switch {
 		case err != nil:
-			b.showNote(textOpenFailed, err.Error())
+			b.showNote(noteError, textOpenFailed, err.Error())
 		case copyDir != "":
 			b.imports[copyDir] = true
 			entry.SetText(path)

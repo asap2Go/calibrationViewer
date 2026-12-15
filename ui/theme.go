@@ -45,3 +45,34 @@ func Theme() fyne.Theme {
 	}
 	return compactTheme{theme.DefaultTheme()}
 }
+
+// The texts of a dialog are larger than those of the window: a dialog is
+// read, not scanned, it has room, and what it says must not be missed.
+// These are the names of their sizes; sized is the theme that knows them.
+const (
+	sizeNoteText  fyne.ThemeSizeName = "noteText"
+	sizeNoteTitle fyne.ThemeSizeName = "noteTitle"
+)
+
+// sized adds the sizes of the texts of a dialog to a theme.
+type sized struct {
+	fyne.Theme
+}
+
+func (t sized) Size(name fyne.ThemeSizeName) float32 {
+	switch name {
+	case sizeNoteText:
+		return t.Theme.Size(theme.SizeNameText) + 2
+	case sizeNoteTitle:
+		return t.Theme.Size(theme.SizeNameText) + 6
+	}
+	return t.Theme.Size(name)
+}
+
+// mix returns the colour between two theme colours: share of the first,
+// the rest of the second.
+func mix(first, second fyne.ThemeColorName, share float32) color.Color {
+	a, b := color.NRGBAModel.Convert(theme.Color(first)).(color.NRGBA), color.NRGBAModel.Convert(theme.Color(second)).(color.NRGBA)
+	part := func(x, y uint8) uint8 { return uint8(float32(x)*share + float32(y)*(1-share) + 0.5) }
+	return color.NRGBA{R: part(a.R, b.R), G: part(a.G, b.G), B: part(a.B, b.B), A: 0xff}
+}

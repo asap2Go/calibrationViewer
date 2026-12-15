@@ -22,12 +22,12 @@ import (
 func (b *Browser) buildCompareBar() fyne.CanvasObject {
 	title := widget.NewLabel(textComparing)
 	title.TextStyle.Bold = true
-	b.different = widget.NewButton("", func() {
+	b.different = newChip(nil, func() {
 		b.onlyDifferent = !b.onlyDifferent
 		b.filtersChanged()
 	})
 	b.endCompare = widget.NewButtonWithIcon(textEndCompare, theme.CancelIcon(), b.stopCompare)
-	b.compareBar = container.NewHScroll(container.NewHBox(title, b.different, b.endCompare))
+	b.compareBar = switchRow(container.NewHBox(title, b.different, b.endCompare))
 	b.compareBar.Hide()
 	return b.compareBar
 }
@@ -67,7 +67,7 @@ func (b *Browser) startCompare() {
 	}
 	common := model.Comparable(b.sources())
 	if len(common) == 0 {
-		b.showNote(textCompareTitle, textNothingCommon)
+		b.showNote(noteInfo, textCompareTitle, textNothingCommon)
 		return
 	}
 	b.comparing, b.common, b.onlyDifferent = true, common, false
@@ -92,12 +92,7 @@ func (b *Browser) stopCompare() {
 // showCompareBar writes the switch for the differences with their number.
 func (b *Browser) showCompareBar() {
 	different := len(model.FilterCommon(b.common, "", true))
-	b.different.SetText(fmt.Sprintf(textOnlyDifferent, model.Thousands(different)))
-	b.different.Importance = widget.MediumImportance
-	if b.onlyDifferent {
-		b.different.Importance = widget.HighImportance
-	}
-	b.different.Refresh()
+	b.different.Set(fmt.Sprintf(textOnlyDifferent, model.Thousands(different)), b.onlyDifferent)
 }
 
 // detailOf returns what the detail view shows for a place: the rows and

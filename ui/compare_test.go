@@ -65,7 +65,7 @@ func TestCompare(t *testing.T) {
 	// choosing an object shows the difference first, then every source
 	b.list.Select(3)
 	p := b.values
-	if b.detail.Ref != (model.Ref{Kind: model.KindComparison, Name: m.Name}) || b.title.Text != "COMPARISON   "+m.Name || b.origin.Visible() {
+	if b.detail.Ref != (model.Ref{Kind: model.KindComparison, Name: m.Name}) || mutedText(b.kind) != "COMPARISON" || b.title.Text != m.Name || b.origin.Visible() {
 		t.Fatalf("shown: %v, %q", b.detail.Ref, b.title.Text)
 	}
 	const delta, first, changed = "Changes from [2] to [3]", "[2] ASAP2_Demo_V171", "[3] ASAP2_Demo_V171"

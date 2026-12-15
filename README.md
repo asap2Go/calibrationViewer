@@ -40,7 +40,7 @@ code runs on Windows, Linux, macOS, Android and iOS.
   warning or error symbol behind its name, in the list and above its
   properties, and says what is wrong in its first rows. A line above the
   list sums the findings up and leads to the element `MESSAGES`, which lists
-  them all with links; the button with the warning sign next to the search
+  them all with links; the switch with the warning sign next to the search
   field narrows the list to the affected elements. Findings about the files
   as a whole are also shown once when the data set is opened.
 - **Everything is searchable.** The list holds every object of the module
@@ -50,7 +50,8 @@ code runs on Windows, Linux, macOS, Android and iOS.
   objects of the CDF file. Type words: an element is listed when its name
   or description contains all of them. An index over all names and
   descriptions is built while the file is read, so the search does not
-  have to go through every element.
+  have to go through every element. The cross at the end of the field
+  empties it, and a search that finds nothing offers *Show everything*.
 - **Filters.** Below the search field stands a row of switches, one for
   every kind of element with the number of its elements: *Characteristic*,
   *Measurement*, *Axis points*, *System constant* and so on. Any number of
@@ -83,9 +84,10 @@ code runs on Windows, Linux, macOS, Android and iOS.
   the system itself shows keeps its language: the file dialog and the
   keyboard of a phone.
 - **Links.** A property that names another element is a link to it, and
-  every element lists the elements that refer to it. *Back* and *Forward*
-  work as in a browser, and *Home* leads back to the overview of the data
-  set with the whole list, whatever was searched, filtered or compared.
+  every element lists the elements that refer to it. The arrows of the
+  toolbar lead back and forward as in a browser, and the house leads home:
+  to the overview of the data set with the whole list, whatever was
+  searched, filtered or compared.
 - **Values.** With a data file, characteristics, axis points and BLOBs are
   shown with their values: a table with the axis points as headers, the
   planes of cuboids one at a time, texts as text. The values can be shown as
@@ -106,7 +108,9 @@ code runs on Windows, Linux, macOS, Android and iOS.
   for physical values, the units of the axes (`X [rpm] across, Y [bar]
   down`).
 - **Changing values.** Nothing can be changed until you switch *Edit
-  values* on. Then a chosen cell of the value table (or the text of a text
+  values* on (the pencil of the toolbar). A coloured bar below the toolbar
+  then shows that the mode is on and holds *Undo*, *Redo* and *Export*,
+  and a chosen cell of the value table (or the text of a text
   object) gets a line for its new value: a physical value, the text of a
   verbal conversion, or the internal value in the mode *Decimal*. The
   library checks every value as it does for all writes (limits, read-only
@@ -126,12 +130,18 @@ code runs on Windows, Linux, macOS, Android and iOS.
   asks first.
 - **Any window size.** In a wide window the list stands next to the element.
   In a narrow one, as on a phone, one of the two is shown at a time: the
-  button with the magnifier leads to the list with the search field and the
-  filters, and picking an element shows it. *Back*, and the back key of
-  Android, then lead to the list again, with the search as it was left,
-  and from there to what was shown before the search. On a phone held
-  sideways the values stand next to
+  magnifier of the toolbar leads to the search, a page of its own with the
+  way back and the search field in its first row, the filters below it and
+  entries of two lines, the name above its kind and description. Picking
+  an element shows it. Back, and the back key of Android, then lead to
+  the search again, as it was left, and from there to what was shown
+  before the search. On a phone held sideways the values stand next to
   the properties instead of below them.
+- **Messages and questions.** What the program has to say stands in the
+  middle of the window, with a symbol for its kind and in a larger text.
+  Enter confirms a message, Escape and the back key of Android leave any
+  dialog without doing anything, and a question whose answer loses
+  changes is only answered by its buttons.
 - **Menu and settings.** The button with the three lines at the start of
   the toolbar opens the menu: open a data set, close the one that is shown,
   compare, settings. The settings choose light or dark colours (or what
@@ -169,6 +179,7 @@ see or prevent this, it only never proposes an existing name.
 | Ctrl+F | go to the search field |
 | Alt+Left, Alt+Right | back, forward |
 | Alt+Home | home: the overview and the whole list |
+| Enter, Escape | confirm a message, leave a dialog |
 | Ctrl+Z, Ctrl+Y | undo, redo (in the edit mode, outside a text field) |
 
 How values are written:

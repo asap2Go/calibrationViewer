@@ -23,14 +23,17 @@ import (
 // value in the value panel. Changes live in memory until they are exported
 // into a new file.
 
-// buildEditBar builds the row that the edit mode shows below the toolbar.
+// buildEditBar builds the bar that the edit mode shows below the toolbar.
+// It has the colour of what is switched on, so that the mode is seen.
 func (b *Browser) buildEditBar() fyne.CanvasObject {
-	b.undo = widget.NewButtonWithIcon(textUndo, theme.ContentUndoIcon(), b.undoChange)
-	b.redo = widget.NewButtonWithIcon(textRedo, theme.ContentRedoIcon(), b.redoChange)
-	b.export = widget.NewButtonWithIcon(textExport, theme.DocumentSaveIcon(), b.showExportDialog)
+	var undo, redo, export fyne.CanvasObject
+	b.undo, undo = tool(textUndo, theme.ContentUndoIcon(), b.undoChange)
+	b.redo, redo = tool(textRedo, theme.ContentRedoIcon(), b.redoChange)
+	b.export, export = tool(textExport, theme.DocumentSaveIcon(), b.showExportDialog)
 	b.changes = widget.NewLabel("")
 	b.changes.Truncation = fyne.TextTruncateEllipsis
-	b.editBar = container.NewBorder(nil, nil, container.NewHBox(b.undo, b.redo, b.export), nil, b.changes)
+	b.editBar = container.NewStack(newModeFill(),
+		container.NewPadded(container.NewBorder(nil, nil, container.NewHBox(undo, redo, export), nil, b.changes)))
 	b.editBar.Hide()
 	return b.editBar
 }
@@ -39,7 +42,7 @@ func (b *Browser) buildEditBar() fyne.CanvasObject {
 // values cannot be changed.
 func (b *Browser) setEditing(on bool) {
 	b.editing = on && b.current != nil && b.current.Editable()
-	b.edit.Importance = widget.MediumImportance
+	b.edit.Importance = widget.LowImportance
 	if b.editing {
 		b.edit.Importance = widget.HighImportance
 	}
@@ -76,7 +79,7 @@ func (b *Browser) updateEditBar() {
 // value was refused, or shows everything the change affects.
 func (b *Browser) changed(before int, err error) {
 	if err != nil {
-		b.showNote(textNotChanged, sentence(err.Error()))
+		b.showNote(noteWarning, textNotChanged, sentence(err.Error()))
 		return
 	}
 	status := ""
@@ -143,19 +146,6 @@ func (b *Browser) dataChanged(status string) {
 	b.status.SetText(status)
 }
 
-// ask shows a question with one way to go on and one to cancel.
-func (b *Browser) ask(title, text, confirm string, yes func()) {
-	label := widget.NewLabel(text)
-	label.Wrapping = fyne.TextWrapWord
-	d := dialog.NewCustomConfirm(title, confirm, textCancel, label, func(ok bool) {
-		if ok {
-			yes()
-		}
-	}, b.win)
-	d.Resize(b.fit(fyne.NewSize(520, d.MinSize().Height)))
-	d.Show()
-}
-
 // closeCurrent closes the data set that is shown. Changes that are in no
 // file would be lost with it, so the user is asked first.
 func (b *Browser) closeCurrent() {
@@ -199,13 +189,14 @@ func (b *Browser) showExportDialog() {
 		return
 	}
 	form := b.newExportForm(d, name)
-	dlg := dialog.NewCustomConfirm(textExportTitle, textExportConfirm, textCancel, form.content, func(ok bool) {
-		if ok {
-			b.exportTo(d, cleanPath(form.path.Text))
-		}
-	}, b.win)
-	dlg.Resize(b.fit(fyne.NewSize(680, dlg.MinSize().Height)))
-	dlg.Show()
+	var dlg *sheet
+	dlg = b.showSheet(sheetSpec{title: textExportTitle, text: textExportHint, content: form.content, width: formWidth,
+		confirm: textExportConfirm, cancel: textCancel, focus: form.path, done: func(ok bool) {
+			if ok {
+				b.exportTo(d, cleanPath(form.path.Text))
+			}
+		}})
+	form.path.OnSubmitted = func(string) { dlg.leave(true) }
 }
 
 // exportForm is the content of the export dialog: the path of the new
@@ -222,7 +213,7 @@ func (b *Browser) newExportForm(d *model.Dataset, name string) *exportForm {
 		dir = abs
 	}
 	f.path.SetText(filepath.Join(dir, name))
-	folder := widget.NewButton(textExportFolder, func() {
+	folder := widget.NewButtonWithIcon(textExportFolder, theme.FolderOpenIcon(), func() {
 		fd := dialog.NewFolderOpen(func(chosen fyne.ListableURI, err error) {
 			if err == nil && chosen != nil {
 				f.path.SetText(filepath.Join(filepath.FromSlash(chosen.Path()), filepath.Base(cleanPath(f.path.Text))))
@@ -234,9 +225,7 @@ func (b *Browser) newExportForm(d *model.Dataset, name string) *exportForm {
 		fd.Resize(b.fit(fyne.NewSize(900, 600)))
 		fd.Show()
 	})
-	hint := widget.NewLabel(textExportHint)
-	hint.Wrapping = fyne.TextWrapWord
-	f.content = container.NewVBox(hint, container.NewBorder(nil, nil, nil, folder, f.path))
+	f.content = container.NewBorder(nil, nil, nil, folder, f.path)
 	return f
 }
 
@@ -244,11 +233,11 @@ func (b *Browser) newExportForm(d *model.Dataset, name string) *exportForm {
 func (b *Browser) exportTo(d *model.Dataset, path string) {
 	records, err := d.Export(path)
 	if err != nil {
-		b.showNote(textExportFailed, sentence(err.Error()))
+		b.showNote(noteError, textExportFailed, sentence(err.Error()))
 		return
 	}
 	b.updateEditBar()
-	b.showNote(textExportDone, fmt.Sprintf(textExported, path, recordsText(records)))
+	b.showNote(noteSuccess, textExportDone, fmt.Sprintf(textExported, path, recordsText(records)))
 }
 
 // exportThroughSystem is the export on a phone or tablet, where a program
@@ -257,19 +246,19 @@ func (b *Browser) exportTo(d *model.Dataset, path string) {
 // to the dialog of the system, which asks the user where to keep it.
 func (b *Browser) exportThroughSystem(d *model.Dataset, name string) {
 	if err := os.MkdirAll(importRoot(), 0o700); err != nil {
-		b.showNote(textExportFailed, err.Error())
+		b.showNote(noteError, textExportFailed, err.Error())
 		return
 	}
 	dir, err := os.MkdirTemp(importRoot(), "export")
 	if err != nil {
-		b.showNote(textExportFailed, err.Error())
+		b.showNote(noteError, textExportFailed, err.Error())
 		return
 	}
 	written := filepath.Join(dir, name)
 	records, err := d.WriteCopy(written)
 	if err != nil {
 		os.RemoveAll(dir)
-		b.showNote(textExportFailed, sentence(err.Error()))
+		b.showNote(noteError, textExportFailed, sentence(err.Error()))
 		return
 	}
 	fd := dialog.NewFileSave(func(target fyne.URIWriteCloser, err error) {
@@ -298,12 +287,12 @@ func (b *Browser) saved(d *model.Dataset, written string, records int, target fy
 	fyne.Do(func() {
 		switch {
 		case err != nil:
-			b.showNote(textExportFailed, err.Error())
+			b.showNote(noteError, textExportFailed, err.Error())
 		case passed:
 			// the name is not said: Android hands out a number for the file
 			d.MarkExported()
 			b.updateEditBar()
-			b.showNote(textExportDone, fmt.Sprintf(textExportedAs, recordsText(records)))
+			b.showNote(noteSuccess, textExportDone, fmt.Sprintf(textExportedAs, recordsText(records)))
 		}
 	})
 }

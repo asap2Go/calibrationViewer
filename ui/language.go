@@ -22,6 +22,7 @@ var fyneLanguages = []string{"cs", "de", "el", "es", "fr", "ja", "pl", "pt", "pt
 // fyneEnglish holds the texts of Fyne's widgets and dialogs by their
 // keys, in the format of its translation files.
 const fyneEnglish = `{
+	"(Select one)": "(Select one)",
 	"Advanced": "Advanced",
 	"Cancel": "Cancel",
 	"Confirm": "Confirm",
