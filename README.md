@@ -51,7 +51,8 @@ code runs on Windows, Linux, macOS, Android and iOS.
   or description contains all of them. An index over all names and
   descriptions is built while the file is read, so the search does not
   have to go through every element. The cross at the end of the field
-  empties it, and a search that finds nothing offers *Show everything*.
+  and Escape empty it, and a search that finds nothing offers *Show
+  everything*.
 - **Filters.** Below the search field stands a row of switches, one for
   every kind of element with the number of its elements: *Characteristic*,
   *Measurement*, *Axis points*, *System constant* and so on. Any number of
@@ -179,7 +180,8 @@ see or prevent this, it only never proposes an existing name.
 | Ctrl+F | go to the search field |
 | Alt+Left, Alt+Right | back, forward |
 | Alt+Home | home: the overview and the whole list |
-| Enter, Escape | confirm a message, leave a dialog |
+| Enter | confirm a message |
+| Escape | leave a dialog; in the search field: empty it |
 | Ctrl+Z, Ctrl+Y | undo, redo (in the edit mode, outside a text field) |
 
 How values are written:

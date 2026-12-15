@@ -115,7 +115,7 @@ type Browser struct {
 	warning     fyne.CanvasObject // what is wrong with the data set, in one line
 	warningMark *widget.Icon
 	warningLink *widget.Hyperlink
-	search      *widget.Entry
+	search      *field
 	clear       *eraser        // empties the search field
 	listBack    *widget.Button // leaves the list when it is a page of its own
 	list        *widget.List
@@ -413,7 +413,8 @@ func (b *Browser) buildList() fyne.CanvasObject {
 	b.warning = container.NewBorder(nil, nil, b.warningMark, nil, b.warningLink)
 	// the parts of the field are set before it is drawn for the first
 	// time: it takes them into its picture only then
-	b.search = widget.NewEntry()
+	b.search = newField()
+	b.search.onEscape = b.searchEscape
 	b.search.PlaceHolder = textSearch
 	b.search.Icon = theme.SearchIcon()
 	b.clear = newEraser(func() {
@@ -461,6 +462,20 @@ func (b *Browser) buildList() fyne.CanvasObject {
 	b.listTop = container.NewVBox(container.NewBorder(nil, nil, b.listBack, b.withMessages, b.search),
 		b.kindRow, b.buildCompareBar(), b.setRow, b.warning)
 	return container.NewBorder(b.listTop, b.count, nil, nil, container.NewStack(b.list, b.noHits))
+}
+
+// searchEscape is Escape in the search field. It takes the search back:
+// it empties the field, and in an empty field it leaves the list where
+// the list is a page of its own.
+func (b *Browser) searchEscape() {
+	switch {
+	case b.search.Text != "":
+		b.search.SetText("")
+	case b.compact && b.onList:
+		b.leaveList()
+	default:
+		b.win.Canvas().Unfocus()
+	}
 }
 
 // syncClear shows the cross that empties the search field while there is

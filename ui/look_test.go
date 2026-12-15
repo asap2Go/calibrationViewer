@@ -126,6 +126,23 @@ func TestDialogKeys(t *testing.T) {
 	if b.detail.Kind != "OVERVIEW" {
 		t.Errorf("back without a dialog: %v", b.detail.Ref)
 	}
+	// Escape leaves a dialog also while the cursor is in one of its fields,
+	// which gets the keys then
+	chooseInMenu(t, b, textOpen)
+	focused, ok := w.Canvas().Focused().(*field)
+	if !ok {
+		t.Fatalf("the open dialog puts the cursor into %v", w.Canvas().Focused())
+	}
+	focused.TypedKey(&fyne.KeyEvent{Name: fyne.KeyEscape})
+	if open() || len(b.datasets) != 1 {
+		t.Errorf("Escape in a field: dialog open %v, %d data sets", open(), len(b.datasets))
+	}
+	// in the search field it takes the search back
+	b.search.SetText("curve")
+	b.search.TypedKey(&fyne.KeyEvent{Name: fyne.KeyEscape})
+	if b.search.Text != "" || len(b.hits) != len(d.Entries()) {
+		t.Errorf("Escape in the search field: %q, %d listed", b.search.Text, len(b.hits))
+	}
 	// a dialog that was hidden from outside is not in the way
 	b.showSettings()
 	w.Canvas().Overlays().Top().Hide()
@@ -268,6 +285,12 @@ func TestSearchPage(t *testing.T) {
 	if b.search.Text != "" || len(b.chosenKinds) != 0 || len(b.hits) != len(d.Entries()) || b.noHits.Visible() || b.clear.Active {
 		t.Errorf("after showing everything: %q, %d kinds, %d listed", b.search.Text, len(b.chosenKinds), len(b.hits))
 	}
+	// Escape in the empty field leaves the page
+	b.search.TypedKey(&fyne.KeyEvent{Name: fyne.KeyEscape})
+	if b.onList || !b.bars.Visible() {
+		t.Fatal("Escape in the empty search field does not leave the search")
+	}
+	test.Tap(b.pages)
 	// the way back leaves the page, also when there is no step to go back
 	test.Tap(b.listBack)
 	if b.onList || !b.bars.Visible() || b.detail.Kind != "OVERVIEW" {

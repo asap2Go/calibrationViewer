@@ -191,7 +191,7 @@ func (b *Browser) showExportDialog() {
 	form := b.newExportForm(d, name)
 	var dlg *sheet
 	dlg = b.showSheet(sheetSpec{title: textExportTitle, text: textExportHint, content: form.content, width: formWidth,
-		confirm: textExportConfirm, cancel: textCancel, focus: form.path, done: func(ok bool) {
+		confirm: textExportConfirm, cancel: textCancel, fields: []*field{form.path}, done: func(ok bool) {
 			if ok {
 				b.exportTo(d, cleanPath(form.path.Text))
 			}
@@ -202,12 +202,12 @@ func (b *Browser) showExportDialog() {
 // exportForm is the content of the export dialog: the path of the new
 // file, proposed next to the original with a name of its own.
 type exportForm struct {
-	path    *widget.Entry
+	path    *field
 	content fyne.CanvasObject
 }
 
 func (b *Browser) newExportForm(d *model.Dataset, name string) *exportForm {
-	f := &exportForm{path: widget.NewEntry()}
+	f := &exportForm{path: newField()}
 	dir := filepath.Dir(d.Files.Data)
 	if abs, err := filepath.Abs(dir); err == nil {
 		dir = abs

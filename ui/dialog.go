@@ -65,7 +65,7 @@ type sheetSpec struct {
 	danger  bool              // going on loses something
 	enter   bool              // Enter goes on
 	done    func(ok bool)     // called when the dialog is left
-	focus   fyne.Focusable    // gets the cursor where a keyboard is at hand
+	fields  []*field          // the text fields of the content; the first one gets the cursor where a keyboard is at hand
 }
 
 // sheet is a dialog that is shown.
@@ -145,8 +145,11 @@ func (b *Browser) showSheet(spec sheetSpec) *sheet {
 	b.sheets = append(b.sheets, s)
 	// what was typed into before must not take the keys of the dialog
 	b.win.Canvas().Unfocus()
-	if spec.focus != nil && !b.touch {
-		b.win.Canvas().Focus(spec.focus)
+	for _, f := range spec.fields {
+		f.onEscape = func() { s.leave(false) } // also while the cursor is in a field
+	}
+	if len(spec.fields) > 0 && !b.touch {
+		b.win.Canvas().Focus(spec.fields[0])
 	}
 	return s
 }

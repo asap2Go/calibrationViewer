@@ -38,7 +38,7 @@ type openForm struct {
 type fileField struct {
 	b      *Browser
 	kind   model.FileKind
-	entry  *widget.Entry
+	entry  *field
 	status *widget.Label
 	part   *model.Part // the file of the path, being read or read; nil without a file
 	row    fyne.CanvasObject
@@ -80,8 +80,8 @@ func (f *openForm) closed(ok bool) {
 // showOpenDialog asks for the files of a data set and opens it.
 func (b *Browser) showOpenDialog() {
 	form := b.newOpenForm()
-	b.showSheet(sheetSpec{title: textOpenTitle, content: form.content, width: formWidth,
-		confirm: textOpenConfirm, cancel: textCancel, done: form.closed, focus: form.fields[0].entry})
+	b.showSheet(sheetSpec{title: textOpenTitle, content: form.content, width: formWidth, confirm: textOpenConfirm, cancel: textCancel,
+		done: form.closed, fields: []*field{form.fields[0].entry, form.fields[1].entry, form.fields[2].entry}})
 }
 
 // cleanPath removes the blanks and quotation marks around a pasted path.
@@ -92,12 +92,12 @@ func cleanPath(text string) string {
 // newFileField builds a labelled field for the path of a file with a button
 // that lets the user pick a file with one of the given extensions.
 func (b *Browser) newFileField(kind model.FileKind, label string, extensions ...string) *fileField {
-	f := &fileField{b: b, kind: kind, entry: widget.NewEntry(), status: widget.NewLabel("")}
+	f := &fileField{b: b, kind: kind, entry: newField(), status: widget.NewLabel("")}
 	f.entry.OnChanged = f.changed
 	f.status.Truncation = fyne.TextTruncateEllipsis
 	browse := widget.NewButtonWithIcon(textBrowse, theme.FolderOpenIcon(), func() {
 		fd := dialog.NewFileOpen(func(file fyne.URIReadCloser, err error) {
-			b.picked(f.entry, file, err)
+			b.picked(&f.entry.Entry, file, err)
 		}, b.win)
 		fd.SetFilter(storage.NewExtensionFileFilter(extensions))
 		if b.lastDir != "" {
