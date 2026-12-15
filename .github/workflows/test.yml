@@ -1,12 +1,12 @@
 name: Test
 
-# Runs for every commit that is pushed, on every branch, and for pull
-# requests: a commit is only shown green when every test passed on Linux,
-# Windows and macOS. The release workflow runs the same tests before it
-# builds anything.
+# Runs for every commit that is pushed and for pull requests: a commit is
+# only shown green when every test passed on Linux, Windows and macOS.
+# For a push to main the release workflow calls it, before it builds
+# anything, so it does not start a second time for main itself.
 on:
   push:
-    branches: [ '**' ]
+    branches: [ '**', '!main' ]
   pull_request:
   workflow_call:
 

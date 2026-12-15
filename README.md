@@ -263,10 +263,13 @@ yet.
   request, on Linux, Windows and macOS: formatting, `go vet`, build and all
   tests with the race detector. A skipped test fails the run, so a commit is
   only green when every test really ran.
-- `.github/workflows/release.yml` runs when a tag like `v0.2.0` is pushed:
-  the same tests first, then `tools/package.sh` for every target, then a
-  GitHub release of that tag with the packages. Started by hand in the
-  Actions tab it builds the packages without publishing anything.
+- `.github/workflows/release.yml` runs for every push to `main` and for
+  every pushed tag like `v0.2.0`: the same tests first, then
+  `tools/package.sh` for every target. A tag gets a GitHub release with
+  the packages. A push to `main` replaces the packages of the pre-release
+  `latest`, which so always holds the newest state of `main`. Started by
+  hand in the Actions tab it builds the packages without publishing
+  anything.
 
 Both check out calibrationReader next to this repository; which branch or
 version is named in `.github/actions/setup/action.yml`.

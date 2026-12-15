@@ -1,17 +1,29 @@
 name: Release
 
-# Pushing a tag like v0.2.0 runs all tests, packages the application for
-# every system and publishes the files as the GitHub release of that tag.
+# Every push to main and every pushed tag like v0.2.0 runs all tests and
+# packages the application for every system.
 #
-# Started by hand (Actions, Release, "Run workflow") it does the same
-# without publishing: the packages are kept as artifacts of the run. Use
-# that to try the packaging before a release.
+# A tag publishes the packages as the GitHub release of that tag. A push
+# to main publishes them as the pre-release "latest", in place of the
+# packages of the push before: what is there is always the newest state
+# of main, under links that stay the same while the version does.
+#
+# Started by hand (Actions, Release, "Run workflow") it builds without
+# publishing: the packages are kept as artifacts of the run. Use that to
+# try the packaging.
 #
 # Every package is built by tools/package.sh, which can be run by hand too.
 on:
   push:
+    branches: [ main ]
     tags: [ 'v*' ]
   workflow_dispatch:
+
+# A newer push to main takes the place of a run that is still building
+# the push before. Every tag has its own run.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -99,7 +111,7 @@ jobs:
         run: tools/package.sh ios-check
 
   publish:
-    if: github.ref_type == 'tag'
+    if: github.event_name == 'push'
     needs: package
     runs-on: ubuntu-latest
     permissions:
@@ -111,6 +123,7 @@ jobs:
           merge-multiple: true
 
       - name: Publish the release
+        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -119,3 +132,20 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --title "calibrationViewer $GITHUB_REF_NAME" \
             --generate-notes --verify-tag
+
+      # The release "latest" and its tag are made anew for every push, so
+      # that the tag names the commit the packages were built from. No
+      # workflow starts for that tag: it does not look like a version.
+      - name: Publish the newest state of main
+        if: github.ref_type == 'branch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -l dist
+          gh release delete latest --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
+          gh release create latest dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "Latest build of main" \
+            --notes "Built from commit $GITHUB_SHA. These packages are replaced at every push to main and are not a release: the releases are those with a version."
