@@ -243,7 +243,7 @@ tools/in-linux.sh             (the Linux package on another system; needs Docker
 | `linux` | `.tar.xz` with the program, icon and desktop entry; it uses the OpenGL and X11 or Wayland libraries of the system | on Linux, or in a container with `tools/in-linux.sh` |
 | `macos` | the zipped `.app`, for the processor of the machine or the one named by `GOARCH`; not signed | on a Mac |
 | `android` | `.apk` for 64-bit ARM devices, signed with the debug key of the packager: it installs by hand, a store does not accept it | anywhere with the Android NDK |
-| `ios-simulator` | the app for the simulator of Xcode; a package for a real device needs the certificate and profile of an Apple developer account | on a Mac |
+| `ios-check` | no package: it compiles the program for an iPhone and for the simulator, to show that it still builds. A package for iOS, also one for the simulator, needs the certificate of an Apple developer account, which the packager looks up before it builds anything | on a Mac |
 
 Name, application id and version come from `FyneApp.toml`. The icon is drawn
 in `Icon.svg`; after changing it, `go run ./tools/icon` renders `Icon.png`,
@@ -254,8 +254,9 @@ Tried so far: `windows` (the exe starts alone in an empty folder) and
 warning symbols, changing a value, undo, redo and
 an export) and `linux` (built in a container on Windows; the packaged
 program was started there with the demo files and showed the data set; it
-needs glibc 2.34 or later). The other two need a Mac and are built by the
-release workflow, which has not run yet.
+needs glibc 2.34 or later). `macos` needs a Mac and is built by the
+release workflow, for both processors; those programs were not started
+yet.
 
 ## Tests and releases on GitHub
 - `.github/workflows/test.yml` runs for every pushed commit and every pull

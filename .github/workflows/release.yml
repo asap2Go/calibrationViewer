@@ -46,13 +46,7 @@ jobs:
             goarch: amd64
           - target: android
             os: ubuntu-latest
-          # Not published, see tools/package.sh: it shows that the program
-          # builds for iOS. A failure is shown but does not stop the release.
-          - target: ios-simulator
-            os: macos-latest
-            optional: true
     runs-on: ${{ matrix.os }}
-    continue-on-error: ${{ matrix.optional || false }}
     defaults:
       run:
         shell: bash
@@ -84,6 +78,26 @@ jobs:
           path: calibrationViewer/dist/*
           if-no-files-found: error
 
+  # There is no package for iOS, see tools/package.sh: this shows that the
+  # program still builds for it. A failure is shown but stops nothing.
+  ios:
+    needs: test
+    runs-on: macos-latest
+    continue-on-error: true
+    defaults:
+      run:
+        shell: bash
+        working-directory: calibrationViewer
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: calibrationViewer
+
+      - uses: ./calibrationViewer/.github/actions/setup
+
+      - name: Compile for iOS
+        run: tools/package.sh ios-check
+
   publish:
     if: github.ref_type == 'tag'
     needs: package
@@ -100,7 +114,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          rm -f dist/*-ios-simulator.zip
           ls -l dist
           gh release create "$GITHUB_REF_NAME" dist/* \
             --repo "$GITHUB_REPOSITORY" \
