@@ -9,7 +9,7 @@ package main
 
 import (
 	"image/png"
-	"log"
+	"log/slog"
 	"os"
 
 	"fyne.io/fyne/v2"
@@ -31,12 +31,18 @@ func main() {
 
 	out, err := os.Create("Icon.png")
 	if err != nil {
-		log.Fatal(err)
+		fail("Icon.png could not be created", err)
 	}
 	if err := png.Encode(out, c.Capture()); err != nil {
-		log.Fatal(err)
+		fail("the picture could not be written", err)
 	}
 	if err := out.Close(); err != nil {
-		log.Fatal(err)
+		fail("Icon.png could not be closed", err)
 	}
+}
+
+// fail logs what went wrong and ends the command.
+func fail(what string, err error) {
+	slog.Error(what, "err", err)
+	os.Exit(1)
 }
