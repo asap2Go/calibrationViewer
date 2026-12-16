@@ -304,12 +304,14 @@ built by hand with `GOARCH=amd64`. Neither was started yet.
   runners were too often not to be had. They are used for one thing only:
   the release workflow builds the packages for macOS there.
 - `.github/workflows/release.yml` runs for every push to `main` and for
-  every pushed tag like `v0.2.0`: the same tests first, then
+  every pushed tag like `v1.1.0`: the same tests first, then
   `tools/package.sh` for every target. A tag gets a GitHub release with
   the packages. A push to `main` replaces the packages of the pre-release
-  `latest`, which so always holds the newest state of `main`. Started by
-  hand in the Actions tab it builds the packages without publishing
-  anything.
+  `latest`, which so always holds the newest state of `main`. The package
+  for macOS is built after the others are published and added to the
+  release when it is done, because runners for macOS are often not to be
+  had for a while. Started by hand in the Actions tab it builds the
+  packages without publishing anything.
 - For `main` the coverage of the tests is measured and shown in the summary
   of the run (`codacy-coverage.yml`), and the code is scanned by DevSkim
   and Codacy, next to the CodeQL scan that GitHub runs by itself. The two
