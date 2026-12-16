@@ -319,6 +319,15 @@ odxReader and arxmlReader next to this repository and build against these
 checkouts; which branch or version of each is named in
 `.github/actions/setup/action.yml`.
 
+## Versions
+From 1.0.0 on the version follows [semantic versioning](https://semver.org)
+for what users see: a new feature raises the minor number, a fix the patch
+number, and a change that takes away something users rely on (a file kind,
+a command line form, a way to open or export) the major number. The
+version stands in `FyneApp.toml` and is given to a release as its tag
+(`v1.0.0`). The packages under `internal/` are no API: other modules
+cannot import them.
+
 ## Working on the libraries at the same time
 `go.mod` names published versions of the three libraries. To build against
 local checkouts instead, put the repositories next to each other and create
