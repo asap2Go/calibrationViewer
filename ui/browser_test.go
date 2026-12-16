@@ -2,6 +2,7 @@ package ui
 
 import (
 	"bytes"
+	"fmt"
 	"image/color"
 	"image/png"
 	"io"
@@ -593,13 +594,25 @@ func TestEPKWarning(t *testing.T) {
 		t.Error("no message for the wrong EPK")
 	}
 	// the line above the list says how much is wrong and leads to the list of it
-	if !b.warning.Visible() || b.warningLink.Text != "4 messages about the files, 36 elements with errors, 28 elements with warnings" {
+	var messages int
+	if n, _ := fmt.Sscanf(b.warningLink.Text, "%d messages about the files, 36 elements with errors, 28 elements with warnings", &messages); n != 1 || !b.warning.Visible() {
 		t.Errorf("warning: %q", b.warningLink.Text)
 	}
 	w.Canvas().Overlays().Top().Hide()
 	b.warningLink.OnTapped() // a tap on its text
-	if b.detail.Ref.Kind != model.KindMessages || !strings.Contains(b.detail.Rows[2].Value, "EPK") {
-		t.Errorf("the line leads to %v, %+v", b.detail.Ref, b.detail.Rows[:3])
+	// How many messages the description file gives depends on the version of
+	// calibrationReader: the list holds as many as the line says, the one
+	// about the EPK among them.
+	listed, epk := 0, false
+	for _, row := range b.detail.Rows[1:] {
+		if row.Heading {
+			break
+		}
+		listed++
+		epk = epk || strings.Contains(row.Value, "EPK")
+	}
+	if b.detail.Ref.Kind != model.KindMessages || !epk || listed != messages || messages < 4 {
+		t.Errorf("the line %q leads to %v with %d messages, the one about the EPK among them: %v", b.warningLink.Text, b.detail.Ref, listed, epk)
 	}
 	capture(t, w, "messages")
 }
