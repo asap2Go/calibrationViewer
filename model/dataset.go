@@ -3,6 +3,8 @@ package model
 import (
 	"errors"
 	"fmt"
+	"io/fs"
+	"os"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -57,10 +59,34 @@ func (h Hit) Entry() *Entry { return &h.Dataset.entries[h.Index] }
 type Entry struct {
 	Ref
 	Description string
+	// Short is the SHORT-NAME of an element of ODX or ARXML files, whose
+	// Name is the path of SHORT-NAMEs that leads to it; "" for the other
+	// elements. Within is the path of the element around it.
+	Short, Within string
 	// Severity is that of the worst message about the element.
 	Severity  Severity
-	lowerName string
+	lowerName string // the label in lower case
 	search    string // name and description in lower case
+}
+
+// Label is the name of the element: the SHORT-NAME of an element of ODX or
+// ARXML files, otherwise its name. It is what a search compares first.
+func (e *Entry) Label() string {
+	if e.Short != "" {
+		return e.Short
+	}
+	return e.Name
+}
+
+// ListName is the name of the element in a list. An element of ODX or
+// ARXML files is written with the SHORT-NAME of the element around it, as in
+// EV_Demo_A/ReadTemp: the same name is often used in several layers or
+// packages.
+func (e *Entry) ListName() string {
+	if e.Within == "" {
+		return e.Label()
+	}
+	return e.Within[strings.LastIndex(e.Within, "/")+1:] + "/" + e.Short
 }
 
 // KindCount is a kind of element with the number of its elements.
@@ -69,12 +95,31 @@ type KindCount struct {
 	Count int
 }
 
-// Files names the files of a data set. Each of them may be missing, but not
-// all of them.
+// Files names the files of a data set. A data set of calibration data has
+// a description file, a data file and a CDF file, each of which may be
+// missing, but not all of them. A data set of diagnostic data has ODX files
+// (or a PDX archive) and nothing else, one of an AUTOSAR description ARXML
+// files and nothing else.
 type Files struct {
 	A2L  string // description file
 	Data string // Intel HEX or Motorola S19
 	CDF  string // CDF file with exported values
+	// ODX are ODX files and PDX archives that belong together, or a
+	// folder with them.
+	ODX []string
+	// ARXML are ARXML files that belong together, or a folder with them.
+	ARXML []string
+}
+
+// Paths returns the files of the data set.
+func (f *Files) Paths() []string {
+	var out []string
+	for _, p := range []string{f.A2L, f.Data, f.CDF} {
+		if p != "" {
+			out = append(out, p)
+		}
+	}
+	return append(append(out, f.ODX...), f.ARXML...)
 }
 
 // FileKind is the part a file plays in a data set.
@@ -84,19 +129,60 @@ const (
 	DescriptionFile FileKind = iota // A2L
 	DataFile                        // Intel HEX or Motorola S19
 	CDFFile                         // CDF file with exported values
+	ODXFile                         // ODX file or PDX archive
+	ARXMLFile                       // ARXML file
 )
 
-// KindOfFile tells the files of a data set apart by their extension.
-func KindOfFile(path string) (FileKind, error) {
-	switch strings.ToLower(filepath.Ext(path)) {
-	case ".a2l":
-		return DescriptionFile, nil
-	case ".hex", ".s19":
-		return DataFile, nil
-	case ".cdfx", ".cdf":
-		return CDFFile, nil
+// fileKinds is the number of kinds of file.
+const fileKinds = 5
+
+// odxExtensions are those of the kinds of ODX file and of the PDX archive.
+var odxExtensions = map[string]bool{".pdx": true, ".odx": true, ".odx-d": true, ".odx-c": true, ".odx-cs": true,
+	".odx-f": true, ".odx-fd": true, ".odx-e": true, ".odx-v": true, ".odx-m": true}
+
+// kindByExtension returns the kind of file a name says.
+func kindByExtension(path string) (FileKind, bool) {
+	ext := strings.ToLower(filepath.Ext(path))
+	switch {
+	case ext == ".a2l":
+		return DescriptionFile, true
+	case ext == ".hex", ext == ".s19":
+		return DataFile, true
+	case ext == ".cdfx", ext == ".cdf":
+		return CDFFile, true
+	case odxExtensions[ext]:
+		return ODXFile, true
+	case ext == ".arxml":
+		return ARXMLFile, true
 	}
-	return 0, fmt.Errorf("%s: not an A2L, HEX, S19 or CDFX file", filepath.Base(path))
+	return 0, false
+}
+
+// KindOfFile tells the files of a data set apart by their extension. A
+// folder stands for the ODX or ARXML files in it.
+func KindOfFile(path string) (FileKind, error) {
+	if kind, ok := kindByExtension(path); ok {
+		return kind, nil
+	}
+	if info, err := os.Stat(path); err == nil && info.IsDir() {
+		var kind FileKind
+		found := false
+		filepath.WalkDir(path, func(p string, entry fs.DirEntry, err error) error {
+			if err != nil || entry.IsDir() {
+				return nil
+			}
+			if k, ok := kindByExtension(p); ok && (k == ODXFile || k == ARXMLFile) {
+				kind, found = k, true
+				return fs.SkipAll
+			}
+			return nil
+		})
+		if found {
+			return kind, nil
+		}
+		return 0, fmt.Errorf("%s: a folder without ODX or ARXML files", filepath.Base(path))
+	}
+	return 0, fmt.Errorf("%s: not an A2L, HEX, S19, CDFX, ODX, PDX or ARXML file", filepath.Base(path))
 }
 
 // SortFiles tells the files of a data set apart by their extension.
@@ -107,23 +193,72 @@ func SortFiles(paths []string) (Files, error) {
 		if err != nil {
 			return f, err
 		}
+		switch kind {
+		case ODXFile:
+			f.ODX = append(f.ODX, p)
+			continue
+		case ARXMLFile:
+			f.ARXML = append(f.ARXML, p)
+			continue
+		}
 		target := [...]*string{&f.A2L, &f.Data, &f.CDF}[kind]
 		if *target != "" {
 			return f, fmt.Errorf("%s and %s are files of the same kind; a data set holds one of each", filepath.Base(*target), filepath.Base(p))
 		}
 		*target = p
 	}
-	if f == (Files{}) {
+	calibration := f.A2L != "" || f.Data != "" || f.CDF != ""
+	switch {
+	case len(f.Paths()) == 0:
 		return f, errors.New("no file given")
+	case calibration && len(f.ODX) > 0, calibration && len(f.ARXML) > 0, len(f.ODX) > 0 && len(f.ARXML) > 0:
+		return f, errors.New("ODX files, ARXML files and the files of calibration data form data sets of their own")
 	}
 	return f, nil
 }
 
-// GroupFiles sorts files into data sets. Files of different kinds form one
-// data set. If there are several files of a kind, those in the same folder
-// with the same name form a data set each: ecu1.a2l with ecu1.hex, ecu2.a2l
-// with ecu2.hex.
+// GroupFiles sorts files into data sets. The ODX files form one data set,
+// the ARXML files another one. Of the others, files of different kinds form
+// one data set. If there are several files of a kind, those in the same
+// folder with the same name form a data set each: ecu1.a2l with ecu1.hex,
+// ecu2.a2l with ecu2.hex.
 func GroupFiles(paths []string) ([]Files, error) {
+	var rest []string
+	var odx, arxml Files
+	for _, p := range paths {
+		kind, err := KindOfFile(p)
+		switch {
+		case err != nil:
+			return nil, err
+		case kind == ODXFile:
+			odx.ODX = append(odx.ODX, p)
+		case kind == ARXMLFile:
+			arxml.ARXML = append(arxml.ARXML, p)
+		default:
+			rest = append(rest, p)
+		}
+	}
+	var out []Files
+	if len(rest) > 0 {
+		groups, err := groupCalibration(rest)
+		if err != nil {
+			return nil, err
+		}
+		out = groups
+	}
+	for _, f := range []Files{odx, arxml} {
+		if len(f.Paths()) > 0 {
+			out = append(out, f)
+		}
+	}
+	if len(out) == 0 {
+		return nil, errors.New("no file given")
+	}
+	return out, nil
+}
+
+// groupCalibration sorts the files of calibration data into data sets.
+func groupCalibration(paths []string) ([]Files, error) {
 	if f, err := SortFiles(paths); err == nil {
 		return []Files{f}, nil
 	} else if len(paths) < 2 {
@@ -150,8 +285,8 @@ func GroupFiles(paths []string) ([]Files, error) {
 }
 
 // Dataset is a loaded description file, data file and CDF file, or any
-// subset of the three. After Load it is only read, so it can be used from
-// several goroutines.
+// subset of the three; or loaded ODX files, or loaded ARXML files. After
+// Load it is only read, so it can be used from several goroutines.
 type Dataset struct {
 	Name  string
 	Files Files
@@ -177,6 +312,7 @@ type Dataset struct {
 	memory  *memory.Image // nil without data file
 	cdf     *cdfx.File    // nil without CDF file
 	cdfByID map[string]*cdfx.Instance
+	tree    treeView // the ODX or ARXML files, nil without them
 	usedBy  map[a2l.ElementRef][]a2l.ElementRef
 	epk     *a2l.EPKCheck // set with description and data file
 
@@ -197,8 +333,8 @@ func firstEntries(name string) []Entry {
 func prepare(entries []Entry, from int, search *searchIndex) {
 	for i := from; i < len(entries); i++ {
 		e := &entries[i]
-		e.lowerName = strings.ToLower(e.Name)
-		e.search = e.lowerName + "\n" + strings.ToLower(e.Description)
+		e.lowerName = strings.ToLower(e.Label())
+		e.search = strings.ToLower(e.Name) + "\n" + strings.ToLower(e.Description)
 		search.add(i, e.search)
 	}
 }
@@ -234,6 +370,11 @@ func (d *Dataset) assemble() {
 		e := &d.entries[i]
 		d.known[e.Ref] = true
 		d.byName[e.lowerName] = append(d.byName[e.lowerName], int32(i))
+		if e.Short != "" {
+			// an element of ODX or ARXML files also by its path
+			path := strings.ToLower(e.Name)
+			d.byName[path] = append(d.byName[path], int32(i))
+		}
 		counts[e.Kind]++
 	}
 	for kind, n := range counts {
@@ -376,7 +517,8 @@ func (e *Entry) before(other *Entry) bool {
 
 // Lookup finds the elements that a text names, for example a text copied
 // from another program: every word of it that is the name of an element,
-// in the order of the text. Capitals only matter when both spellings exist.
+// in the order of the text. An element of ODX or ARXML files is named by
+// its SHORT-NAME or by its path. Capitals only matter when both spellings exist.
 // A text that is too long to be a few names finds nothing.
 func (d *Dataset) Lookup(text string) []Ref {
 	const longest = 4096
@@ -390,12 +532,13 @@ func (d *Dataset) Lookup(text string) []Ref {
 	}) {
 		found := d.byName[strings.ToLower(word)]
 		exact := false
+		named := func(e *Entry) bool { return e.Label() == word || e.Name == word }
 		for _, i := range found {
-			exact = exact || d.entries[i].Name == word
+			exact = exact || named(&d.entries[i])
 		}
 		for _, i := range found {
 			e := &d.entries[i]
-			if e.Kind == KindOverview || e.Kind == KindMessages || (exact && e.Name != word) || seen[e.Ref] {
+			if e.Kind == KindOverview || e.Kind == KindMessages || (exact && !named(e)) || seen[e.Ref] {
 				continue
 			}
 			seen[e.Ref] = true

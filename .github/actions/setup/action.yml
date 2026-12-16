@@ -1,7 +1,8 @@
 name: Set up the build
 description: >
-  Go, the calibrationReader checkout next to this repository, the Go
-  workspace that joins the two, and what Fyne needs to compile on Linux.
+  Go, the checkouts of calibrationReader, odxReader and arxmlReader next to
+  this repository, the Go workspace that joins them, and what Fyne needs to
+  compile on Linux.
   The calling job has checked this repository out into calibrationViewer.
 
 inputs:
@@ -10,6 +11,14 @@ inputs:
     # The one place that names it. Once go.mod requires a published version
     # of the library, name that version here: the checkout is still needed,
     # because the tests read the demo files in its testing folder.
+    default: main
+  odx-ref:
+    description: Branch, tag or commit of odxReader to build and test against.
+    # go.mod requires a published version; the checkout is needed for the
+    # test files in its testdata folder.
+    default: main
+  arxml-ref:
+    description: Branch, tag or commit of arxmlReader to build and test against.
     default: main
 
 runs:
@@ -20,6 +29,18 @@ runs:
         repository: asap2Go/calibrationReader
         ref: ${{ inputs.reader-ref }}
         path: calibrationReader
+
+    - uses: actions/checkout@v7
+      with:
+        repository: asap2Go/odxReader
+        ref: ${{ inputs.odx-ref }}
+        path: odxReader
+
+    - uses: actions/checkout@v7
+      with:
+        repository: asap2Go/arxmlReader
+        ref: ${{ inputs.arxml-ref }}
+        path: arxmlReader
 
     - uses: actions/setup-go@v7
       with:
@@ -36,4 +57,4 @@ runs:
     - name: Go workspace
       shell: bash
       working-directory: calibrationViewer
-      run: go work init . ../calibrationReader
+      run: go work init . ../calibrationReader ../odxReader ../arxmlReader

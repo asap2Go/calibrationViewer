@@ -758,7 +758,7 @@ func TestOpenDialog(t *testing.T) {
 	}
 	read := description.part
 	form.closed(true)
-	if b.current == nil || b.current.Files != (model.Files{A2L: demo.A2L, Data: demo.Data}) || b.detail.Ref.Kind != model.KindOverview {
+	if b.current == nil || !reflect.DeepEqual(b.current.Files, model.Files{A2L: demo.A2L, Data: demo.Data}) || b.detail.Ref.Kind != model.KindOverview {
 		t.Fatalf("after confirming: %+v", b.current)
 	}
 	if description.part != read {

@@ -8,11 +8,16 @@ A viewer for ECU calibration data, for the desktop and for phones and
 tablets. It opens ASAP2 description files (A2L), data files (Intel HEX or
 Motorola S19) and CDF files (CDFX), lets you search everything they contain
 and shows the calibration objects with their values. Values can be changed
-and written into a new data file.
+and written into a new data file. It also opens diagnostic data (ODX files
+or a PDX archive) and AUTOSAR descriptions (ARXML) and lets you search and
+browse their elements.
 
-The reading is done by the [calibrationReader](https://github.com/asap2Go/calibrationReader)
-library; the user interface is built with [Fyne](https://fyne.io), so the same
-code runs on Windows, Linux, macOS, Android and iOS.
+The reading is done by the libraries
+[calibrationReader](https://github.com/asap2Go/calibrationReader),
+[odxReader](https://github.com/asap2Go/odxReader) and
+[arxmlReader](https://github.com/asap2Go/arxmlReader); the user interface is
+built with [Fyne](https://fyne.io), so the same code runs on Windows, Linux,
+macOS, Android and iOS.
 
 ![A map with its properties, its values as a table and as a chart, next to the list of elements](docs/pictures/desktop.png)
 
@@ -28,8 +33,11 @@ with its values, a message.
 | Changing values | Comparing data sets |
 |---|---|
 | ![The edit mode in the light colours: a changed value of a map, with undo, redo and export](docs/pictures/edit.png) | ![Two data sets compared: the changed value with the old one struck through, and both states in the chart](docs/pictures/compare.png) |
+| **Diagnostic data** | **An AUTOSAR description** |
+| ![A diagnostic service of ODX files: its layer, file, attributes and the request and response it refers to as links](docs/pictures/diagnostic.png) | ![A PDU of ARXML files: its timing and the signals mapped into it, with links to them](docs/pictures/autosar.png) |
 
-The pictures show the demo files of calibrationReader.
+The pictures show the demo files of calibrationReader and the test files of
+odxReader and arxmlReader.
 
 ## What it does
 - **Data sets.** A data set is a description file, a data file and a CDF
@@ -38,6 +46,26 @@ The pictures show the demo files of calibrationReader.
   time. The list then holds the elements of all of them, each marked with
   the number of its data set (`[1]`, `[2]`), and a row of switches above
   the list chooses which data sets it draws on.
+- **Diagnostic data and AUTOSAR descriptions.** ODX files (`.odx-d`,
+  `.odx-c`, `.odx-cs`, `.odx-f` and the others) or a PDX archive form a data
+  set of their own, and so do ARXML files; a folder stands for all such
+  files in it and below it. They are never mixed with the files of
+  calibration data or with each other. Every element of these files that
+  has a SHORT-NAME is listed, named by its path through the named elements
+  that hold it (`/BV_Demo/BV_Demo/ReadTemp`): in the list it shows the last
+  part of that path with its own name (`BV_Demo/ReadTemp`), its kind and
+  the whole path below. An element shows the element it belongs to, its
+  file and everything the file says inside it: attributes, texts, and the
+  elements it holds, indented. A reference is a link to the element it
+  names; one that leads nowhere is marked as a warning. Named elements
+  inside are shown in place, or, when an element holds more than fits on a
+  page, as links. Every element lists the elements that refer to it, and a
+  diagnostic layer lists the services and jobs it has, inherited ones
+  included. What the libraries had to say about the files, references
+  that lead nowhere for example, is shown once when the data set is opened
+  and stays behind the line above the list. These data sets have no
+  values: comparing, charts and changing values are for calibration data
+  only, and diagnostic messages and bus frames are not decoded.
 - **Several modules.** A description file can hold more than one MODULE.
   A data set shows one of them, the first one after opening, and says so
   when it is opened. A choice below the title of the shown element
@@ -179,10 +207,13 @@ Checksums the ECU keeps over its data are not updated by an export.
 go run .                              start with an empty window
 go run . ecu.a2l ecu.hex              open a data set at start
 go run . a.a2l a.hex b.a2l b.hex      open two; files are paired by name
+go run . ecu.pdx system/              diagnostic data and the ARXML files of a folder: two data sets
 ```
 In the window, *Open data set...* (in the menu, and in the empty window)
 asks for the files; leave empty what you
-do not have. A file is read as soon as it is chosen, while you choose the
+do not have. Its last two fields take diagnostic data and an AUTOSAR
+description, each a data set of its own: a file, or on a desktop a folder
+chosen with *Folder...*. A file is read as soon as it is chosen, while you choose the
 others, and its field says what it holds (`17,212 elements`) or why it
 cannot be read. Files can also be dropped onto the window.
 
@@ -227,9 +258,9 @@ You need Go 1.26 or newer and, as for every Fyne program, a C compiler
 (see the [Fyne prerequisites](https://docs.fyne.io/started/)). The first
 build takes several minutes.
 
-The viewer needs functions of calibrationReader that are newer than the
-version named in `go.mod`. Until that version is published, build against a
-checkout of the library next to this repository (see below).
+`go.mod` names published versions of calibrationReader, odxReader and
+arxmlReader, so the build needs nothing else. To build against changes of a
+library that are not published yet, see below.
 
 ## Packages
 `tools/package.sh` builds the package of one system with the
@@ -283,24 +314,26 @@ yet.
   Codacy workflows send their results once the repository has the secret
   `CODACY_PROJECT_TOKEN`.
 
-The test, release and coverage workflows check out calibrationReader next
-to this repository; which branch or
-version is named in `.github/actions/setup/action.yml`.
+The test, release and coverage workflows check out calibrationReader,
+odxReader and arxmlReader next to this repository and build against these
+checkouts; which branch or version of each is named in
+`.github/actions/setup/action.yml`.
 
-## Working on the library at the same time
-`go.mod` names a published version of calibrationReader. To build against a
-local checkout instead, put both repositories next to each other and create a
-workspace file in this directory. It is ignored by Git:
+## Working on the libraries at the same time
+`go.mod` names published versions of the three libraries. To build against
+local checkouts instead, put the repositories next to each other and create
+a workspace file in this directory. It is ignored by Git:
 ```
-go work init . ../calibrationReader
+go work init . ../calibrationReader ../odxReader ../arxmlReader
 ```
 
 ## Tests
 ```
 go test ./...
 ```
-The tests read the demo files in `../calibrationReader/testing` and are
-skipped without that checkout. The tests of the window run on Fyne's test
+The tests read the demo files in `../calibrationReader/testing` and the test
+files in `../odxReader/testdata` and `../arxmlReader/testdata`, and are
+skipped without these checkouts. The tests of the window run on Fyne's test
 driver and need no display. To look at what they render:
 ```
 SCREENSHOT_DIR=/some/folder go test ./ui
@@ -311,7 +344,7 @@ resolution. After a change of the window, make them again:
 README_PICTURES=$PWD/docs/pictures go test ./ui -run TestReadmePictures
 ```
 The fuzz targets of the model (search filters, looking up names, setting
-values) run one after the other with `tools/fuzz.sh` or `tools/fuzz.ps1`,
+values, data sets of ODX and ARXML files of any content) run one after the other with `tools/fuzz.sh` or `tools/fuzz.ps1`,
 each for one minute or for the time given (`tools/fuzz.sh 10s`). With
 `-keep` (`-Keep`) the inputs a run collects are written to `testdata/fuzz`
 of the package instead of the build cache of Go, to be committed now and
@@ -320,7 +353,8 @@ then.
 ## Layout
 ```
 main.go        creates the application and the window
-model/         data sets, search, detail rows, value tables, chart data, number formats; no GUI code
+model/         data sets, search, detail rows, value tables, chart data, number formats,
+               the element trees of ODX and ARXML files; no GUI code
 ui/            the widgets; they only display what model prepares
 tools/         package.sh (packages), in-linux.sh (runs it, or the tests, in
                a Linux container), icon (renders Icon.svg to Icon.png)

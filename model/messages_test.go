@@ -227,7 +227,7 @@ func TestReadAndCombine(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if d.Name != "ASAP2_Demo_V171" || d.Files != (Files{demoA2L, demoHex, demoCDF}) || !d.HasData() || len(d.Entries()) != 2+250+3+86 {
+	if d.Name != "ASAP2_Demo_V171" || !reflect.DeepEqual(d.Files, Files{A2L: demoA2L, Data: demoHex, CDF: demoCDF}) || !d.HasData() || len(d.Entries()) != 2+250+3+86 {
 		t.Errorf("combined: %q, %+v, %d entries", d.Name, d.Files, len(d.Entries()))
 	}
 

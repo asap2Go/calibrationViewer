@@ -61,6 +61,10 @@ func (d *Dataset) Detail(r Ref) (Detail, bool) {
 		out.Description = in.LongName
 		out.Rows = d.cdfRows(in)
 	default:
+		if d.tree != nil {
+			out.Description, out.Rows, _ = d.tree.detail(r)
+			break
+		}
 		e, _ := d.module.Element(r.Kind, r.Name)
 		out.Description = e.Description
 		for _, m := range d.problems[r] {
@@ -199,9 +203,20 @@ func (d *Dataset) overview() []Row {
 		}
 		rows = append(rows, Row{Depth: 1, Name: name, Value: path})
 	}
-	file("Description file", d.Files.A2L)
-	file("Data file", d.Files.Data)
-	file("CDF file", d.Files.CDF)
+	switch {
+	case len(d.Files.ODX) > 0:
+		for _, path := range d.Files.ODX {
+			file("ODX", path)
+		}
+	case len(d.Files.ARXML) > 0:
+		for _, path := range d.Files.ARXML {
+			file("ARXML", path)
+		}
+	default:
+		file("Description file", d.Files.A2L)
+		file("Data file", d.Files.Data)
+		file("CDF file", d.Files.CDF)
+	}
 
 	summary := d.Summary()
 	if summary == "" {
@@ -209,6 +224,10 @@ func (d *Dataset) overview() []Row {
 	}
 	rows = append(rows, Row{Name: "Warnings and errors", Value: summary, Link: &Ref{KindMessages, d.Name}, Severity: d.entries[1].Severity})
 
+	if d.tree != nil {
+		rows = append(rows, Row{Name: d.tree.format() + " files", Heading: true})
+		rows = append(rows, d.tree.overview()...)
+	}
 	if d.module != nil {
 		// the versions of the format, the project with its header, the module
 		rows = append(rows, Row{Name: "Description file", Heading: true})

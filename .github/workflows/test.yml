@@ -55,9 +55,9 @@ jobs:
           set -o pipefail
           go test -count=1 -race -v ./... 2>&1 | tee test.log
 
-      # The tests that need the demo files of calibrationReader skip
-      # themselves when the files are missing, and a skipped test would look
-      # like a passed one. Here the files are there, so nothing may skip.
+      # The tests that need the demo files of calibrationReader, odxReader
+      # and arxmlReader skip themselves when the files are missing, and a
+      # skipped test would look like a passed one. Here the files are there, so nothing may skip.
       - name: No test may be skipped
         run: |
           if grep -E '^ *--- SKIP' test.log; then

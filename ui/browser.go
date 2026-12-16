@@ -641,13 +641,7 @@ func (b *Browser) OpenPaths(paths []string) {
 
 // Open reads a data set in the background and shows it when it is loaded.
 func (b *Browser) Open(files model.Files) {
-	var parts []*model.Part
-	for kind, path := range []string{files.A2L, files.Data, files.CDF} {
-		if path != "" {
-			parts = append(parts, model.Read(model.FileKind(kind), path))
-		}
-	}
-	b.openParts(parts)
+	b.openParts(files.Read())
 }
 
 // openParts makes a data set of files that are being read already and

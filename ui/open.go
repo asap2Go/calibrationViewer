@@ -24,7 +24,8 @@ func (b *Browser) fit(want fyne.Size) fyne.Size {
 }
 
 // openForm is the content of the dialog that asks for the files of a data
-// set: one field for each kind of file.
+// set: one field for each kind of file. The files of calibration data form
+// one data set; ODX files and ARXML files form one of their own each.
 type openForm struct {
 	b       *Browser
 	fields  []*fileField
@@ -44,44 +45,66 @@ type fileField struct {
 	row    fyne.CanvasObject
 }
 
+// odxExtensions are those of the kinds of ODX file and of PDX archives.
+var odxExtensions = []string{".pdx", ".odx", ".odx-d", ".odx-c", ".odx-cs", ".odx-f", ".odx-fd", ".odx-e", ".odx-v", ".odx-m"}
+
 func (b *Browser) newOpenForm() *openForm {
 	f := &openForm{b: b, fields: []*fileField{
 		b.newFileField(model.DescriptionFile, textFileA2L, ".a2l"),
 		b.newFileField(model.DataFile, textFileData, ".hex", ".s19"),
 		b.newFileField(model.CDFFile, textFileCDF, ".cdfx", ".cdf"),
+		b.newFileField(model.ODXFile, textFileODX, odxExtensions...),
+		b.newFileField(model.ARXMLFile, textFileARXML, ".arxml"),
 	}}
 	hint := newMuted(textOpenHint, theme.SizeNameText)
 	hint.Wrapping = fyne.TextWrapWord
 	// label above field: that fits a phone as well as a wide window
-	f.content = container.NewVBox(f.fields[0].row, f.fields[1].row, f.fields[2].row, hint)
+	rows := []fyne.CanvasObject{}
+	for i, field := range f.fields {
+		if i == 3 {
+			rows = append(rows, widget.NewSeparator())
+		}
+		rows = append(rows, field.row)
+	}
+	f.content = container.NewVBox(append(rows, hint)...)
 	return f
 }
 
 // closed is called when the dialog is left: with ok the chosen files become
-// a data set, otherwise what was read is dropped.
+// data sets, otherwise what was read is dropped.
 func (f *openForm) closed(ok bool) {
-	var parts []*model.Part
+	var calibration []*model.Part
 	for _, field := range f.fields {
 		path := cleanPath(field.entry.Text)
+		part := field.part
 		switch {
 		case path == "":
+			continue
 		case !ok:
 			f.b.discard(path)
-		case field.part != nil:
-			parts = append(parts, field.part)
-		default:
+			continue
+		case part == nil:
 			// not a file: reading it now gives the message for the user
-			parts = append(parts, model.Read(field.kind, path))
+			part = model.Read(field.kind, path)
+		}
+		if field.kind == model.ODXFile || field.kind == model.ARXMLFile {
+			f.b.openParts([]*model.Part{part})
+		} else {
+			calibration = append(calibration, part)
 		}
 	}
-	f.b.openParts(parts)
+	f.b.openParts(calibration)
 }
 
 // showOpenDialog asks for the files of a data set and opens it.
 func (b *Browser) showOpenDialog() {
 	form := b.newOpenForm()
+	var fields []*field
+	for _, f := range form.fields {
+		fields = append(fields, f.entry)
+	}
 	b.showSheet(sheetSpec{title: textOpenTitle, content: form.content, width: formWidth, confirm: textOpenConfirm, cancel: textCancel,
-		done: form.closed, fields: []*field{form.fields[0].entry, form.fields[1].entry, form.fields[2].entry}})
+		done: form.closed, fields: fields})
 }
 
 // cleanPath removes the blanks and quotation marks around a pasted path.
@@ -108,11 +131,37 @@ func (b *Browser) newFileField(kind model.FileKind, label string, extensions ...
 		fd.Resize(b.fit(fyne.NewSize(900, 600)))
 		fd.Show()
 	})
+	buttons := container.NewHBox(browse)
+	if (kind == model.ODXFile || kind == model.ARXMLFile) && !b.touch {
+		// files that belong together are often a folder; a picked folder
+		// of a phone is no path the program could read
+		buttons.Add(widget.NewButtonWithIcon(textFolder, theme.FolderIcon(), func() {
+			fd := dialog.NewFolderOpen(func(dir fyne.ListableURI, err error) {
+				fyne.Do(func() {
+					switch {
+					case err != nil:
+						b.showNote(noteError, textOpenFailed, err.Error())
+					case dir != nil:
+						path := filepath.FromSlash(dir.Path())
+						b.lastDir = path
+						f.entry.SetText(path)
+					}
+				})
+			}, b.win)
+			if b.lastDir != "" {
+				if dir, err := storage.ListerForURI(storage.NewFileURI(b.lastDir)); err == nil {
+					fd.SetLocation(dir)
+				}
+			}
+			fd.Resize(b.fit(fyne.NewSize(900, 600)))
+			fd.Show()
+		}))
+	}
 	title := widget.NewLabel(label)
 	title.TextStyle.Bold = true
 	f.row = container.NewVBox(
 		container.NewBorder(nil, nil, title, nil, f.status),
-		container.NewBorder(nil, nil, nil, browse, f.entry))
+		container.NewBorder(nil, nil, nil, buttons, f.entry))
 	return f
 }
 
@@ -125,7 +174,7 @@ func (f *fileField) changed(text string) {
 	f.part = nil
 	f.status.Importance = widget.MediumImportance
 	f.status.SetText("")
-	if info, err := os.Stat(path); path == "" || err != nil || info.IsDir() {
+	if info, err := os.Stat(path); path == "" || err != nil || (info.IsDir() && f.kind != model.ODXFile && f.kind != model.ARXMLFile) {
 		return
 	}
 	part := model.Read(f.kind, path)
@@ -210,7 +259,7 @@ func localPath(file fyne.URIReadCloser) (path, copyDir string, err error) {
 
 // forget removes the copies of the picked files of a data set.
 func (b *Browser) forget(d *model.Dataset) {
-	b.discard(d.Files.A2L, d.Files.Data, d.Files.CDF)
+	b.discard(d.Files.Paths()...)
 }
 
 // discard removes those of the files that are copies of picked files.

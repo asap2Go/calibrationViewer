@@ -1,6 +1,7 @@
-// calibrationViewer shows the content of ECU calibration data sets:
-// description files (A2L), data files (Intel HEX, Motorola S19) and CDF
-// files. Files given on the command line are opened at start.
+// calibrationViewer shows the content of ECU calibration data sets
+// (description files in A2L, data files in Intel HEX or Motorola S19, CDF
+// files), of diagnostic data (ODX, PDX) and of AUTOSAR descriptions (ARXML).
+// Files and folders given on the command line are opened at start.
 package main
 
 import (

@@ -87,7 +87,7 @@ func gridText(g Grid, rows, cols int) []string {
 
 func TestSortFiles(t *testing.T) {
 	f, err := SortFiles([]string{`C:\data\ecu.HEX`, "/data/ecu.a2l", "export.cdfx"})
-	if err != nil || f != (Files{A2L: "/data/ecu.a2l", Data: `C:\data\ecu.HEX`, CDF: "export.cdfx"}) {
+	if err != nil || !reflect.DeepEqual(f, Files{A2L: "/data/ecu.a2l", Data: `C:\data\ecu.HEX`, CDF: "export.cdfx"}) {
 		t.Errorf("%+v, %v", f, err)
 	}
 	if f, err := SortFiles([]string{"only.s19"}); err != nil || f.Data != "only.s19" {

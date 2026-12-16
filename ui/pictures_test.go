@@ -106,4 +106,24 @@ func TestReadmePictures(t *testing.T) {
 	loadInto(t, b, model.Files{A2L: demoDir + "ASAP2_Demo_V171_allKeywords.a2l", Data: demo.Data})
 	save("phone-message")
 	_ = d
+
+	// a service of diagnostic data and a PDU of an AUTOSAR description
+	for _, dir := range []string{odxDir, arxmlDir} {
+		if _, err := os.Stat(dir); err != nil {
+			t.Skip("the test files of the libraries are not next to this repository")
+		}
+	}
+	b, save = open(dark(Theme()), desktop)
+	d = loadInto(t, b, model.Files{ODX: []string{odxDir}})
+	b.search.SetText("ReadTemp")
+	b.navigate(d, model.Ref{Kind: "DIAG-SERVICE", Name: "/BV_Demo/BV_Demo/ReadTemp"})
+	save("diagnostic")
+	b, save = open(dark(Theme()), desktop)
+	d = loadInto(t, b, model.Files{ARXML: []string{arxmlDir}})
+	if note := b.win.Canvas().Overlays().Top(); note != nil {
+		note.Hide() // the test files hold three links that lead nowhere
+	}
+	b.search.SetText("EngineAux")
+	b.navigate(d, model.Ref{Kind: "I-SIGNAL-I-PDU", Name: "/Demo/Pdus/EngineAux"})
+	save("autosar")
 }

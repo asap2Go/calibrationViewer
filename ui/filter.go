@@ -19,7 +19,11 @@ import (
 
 // kindOrder puts the kinds first that a user looks for most; the others
 // follow by name.
-var kindOrder = []string{"CHARACTERISTIC", "MEASUREMENT", "AXIS_PTS", "SYSTEM_CONSTANT", model.KindCDF, "INSTANCE", "BLOB", "FUNCTION", "GROUP"}
+var kindOrder = []string{"CHARACTERISTIC", "MEASUREMENT", "AXIS_PTS", "SYSTEM_CONSTANT", model.KindCDF, "INSTANCE", "BLOB", "FUNCTION", "GROUP",
+	// ODX
+	"DIAG-SERVICE", "SINGLE-ECU-JOB", "DATA-OBJECT-PROP", "DTC", "ECU-VARIANT", "BASE-VARIANT",
+	// ARXML
+	"I-SIGNAL", "I-SIGNAL-I-PDU", "SYSTEM-SIGNAL", "DIAGNOSTIC-DATA-IDENTIFIER", "DIAGNOSTIC-TROUBLE-CODE-UDS"}
 
 // kindLabel writes a kind of element for a switch: the keyword in small
 // letters, as a word.
@@ -311,7 +315,7 @@ func (b *Browser) listRow(id widget.ListItemID, o fyne.CanvasObject) {
 	} else {
 		h := b.hits[id]
 		e := h.Entry()
-		text := displayName(e.Name)
+		text := displayName(e.ListName())
 		if len(b.datasets) > 1 {
 			text = b.setMark(h.Dataset) + " " + text
 		}
@@ -319,6 +323,9 @@ func (b *Browser) listRow(id widget.ListItemID, o fyne.CanvasObject) {
 		setMark(mark, e.Severity)
 		what := kindLabel(e.Kind)
 		setMuted(kind, what)
+		if e.Within != "" {
+			what += "  ·  in " + e.Within
+		}
 		if e.Description != "" {
 			what += "  ·  " + e.Description
 		}
