@@ -2,5 +2,5 @@
 Icon = "Icon.png"
 Name = "calibrationViewer"
 ID = "io.github.asap2go.calibrationviewer"
-Version = "1.0.0"
+Version = "1.1.0"
 Build = 1
