@@ -1488,6 +1488,14 @@ func TestSettings(t *testing.T) {
 	if f.appearance.SelectedIndex() != 0 || f.follow == nil || f.follow.Checked {
 		t.Fatalf("settings at the first start: appearance %d, follow %v", f.appearance.SelectedIndex(), f.follow)
 	}
+	// the versions: a test binary has no version of the program, but the
+	// readers it was built with
+	if len(f.versions) < 4 || f.versions[0] != "calibrationViewer "+textNoVersion || !strings.HasPrefix(f.versions[1], "calibrationReader ") {
+		t.Errorf("versions: %q", f.versions)
+	}
+	if got := versions("1.0.0", []model.Library{{Name: "odxReader", Version: "v2.0.0"}}); strings.Join(got, "|") != "calibrationViewer 1.0.0|odxReader v2.0.0" {
+		t.Errorf("versions: %q", got)
+	}
 	f.appearance.SetSelectedIndex(2)
 	if prefs.String(keyAppearance) != "dark" || background() != of(theme.VariantDark) {
 		t.Errorf("dark: preference %q, background %v", prefs.String(keyAppearance), background())

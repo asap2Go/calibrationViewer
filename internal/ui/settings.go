@@ -1,10 +1,14 @@
 package ui
 
 import (
+	"fmt"
+
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
+
+	"github.com/asap2Go/calibrationViewer/internal/model"
 )
 
 // keyAppearance is the preference for the colours of the program: one of
@@ -33,6 +37,7 @@ func (b *Browser) applyAppearance() {
 type settingsForm struct {
 	appearance *widget.Select
 	follow     *widget.Check // nil on a phone, which does not read the clipboard
+	versions   []string      // the program and the libraries it was built with
 	content    fyne.CanvasObject
 }
 
@@ -64,8 +69,27 @@ func (b *Browser) newSettingsForm() *settingsForm {
 		hint.Wrapping = fyne.TextWrapWord
 		rows = append(rows, f.follow, hint)
 	}
+	// the versions, so that a report of a problem can name them
+	f.versions = versions(fyne.CurrentApp().Metadata().Version, model.Libraries())
+	rows = append(rows, widget.NewSeparator(), widget.NewLabelWithStyle(textVersions, fyne.TextAlignLeading, fyne.TextStyle{Bold: true}))
+	for _, line := range f.versions {
+		rows = append(rows, newMuted(line, theme.SizeNameText))
+	}
 	f.content = container.NewVBox(rows...)
 	return f
+}
+
+// versions are the lines that name the version of the program and of the
+// libraries it was built with.
+func versions(program string, libraries []model.Library) []string {
+	if program == "" {
+		program = textNoVersion
+	}
+	lines := []string{fmt.Sprintf(textVersionLine, "calibrationViewer", program)}
+	for _, lib := range libraries {
+		lines = append(lines, fmt.Sprintf(textVersionLine, lib.Name, lib.Version))
+	}
+	return lines
 }
 
 // showSettings shows the settings.

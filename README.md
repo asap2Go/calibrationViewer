@@ -196,6 +196,8 @@ odxReader and arxmlReader.
   the toolbar opens the menu: open a data set, close the one that is shown,
   compare, settings. The settings choose light or dark colours (or what
   the system uses) and, on a desktop, whether the clipboard is followed.
+  They also name the version of the program and the versions of the
+  readers and of Fyne it was built with, for a report of a problem.
 
 Not changeable yet: the axis
 points stored inside a curve or map (those of a common axis are changed at
