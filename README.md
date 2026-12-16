@@ -256,7 +256,7 @@ axes are spaced evenly. Values of texts (verbal conversions) and single
 values have no chart.
 
 ## Build
-You need Go 1.26 or newer and, as for every Fyne program, a C compiler
+You need Go 1.27.5 or newer and, as for every Fyne program, a C compiler
 (see the [Fyne prerequisites](https://docs.fyne.io/started/)). The first
 build takes several minutes.
 
