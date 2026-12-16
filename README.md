@@ -1,3 +1,5 @@
+[![Codacy Badge](https://app.codacy.com/project/badge/Grade/bf513581949740ecaa293bbd464309d4)](https://app.codacy.com/gh/asap2Go/calibrationViewer/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)
+[![Codacy Badge](https://app.codacy.com/project/badge/Coverage/bf513581949740ecaa293bbd464309d4)](https://app.codacy.com/gh/asap2Go/calibrationViewer/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_coverage)
 [![Release](https://github.com/asap2Go/calibrationViewer/actions/workflows/release.yml/badge.svg)](https://github.com/asap2Go/calibrationViewer/actions/workflows/release.yml)
 [![CodeQL](https://github.com/asap2Go/calibrationViewer/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/asap2Go/calibrationViewer/actions/workflows/github-code-scanning/codeql) [![Test](https://github.com/asap2Go/calibrationViewer/actions/workflows/test.yml/badge.svg)](https://github.com/asap2Go/calibrationViewer/actions/workflows/test.yml) [![Release](https://github.com/asap2Go/calibrationViewer/actions/workflows/release.yml/badge.svg)](https://github.com/asap2Go/calibrationViewer/actions/workflows/release.yml)
 
@@ -267,8 +269,8 @@ yet.
   with the race detector, and a check of the licences of what the program
   is built from. A skipped test fails the run, so a commit is only green
   when every test really ran. macOS is left out of the tests, because its
-  runners were too often not to be had; the packages for macOS are still
-  built there.
+  runners were too often not to be had. They are used for one thing only:
+  the release workflow builds the packages for macOS there.
 - `.github/workflows/release.yml` runs for every push to `main` and for
   every pushed tag like `v0.2.0`: the same tests first, then
   `tools/package.sh` for every target. A tag gets a GitHub release with

@@ -90,26 +90,6 @@ jobs:
           path: calibrationViewer/dist/*
           if-no-files-found: error
 
-  # There is no package for iOS, see tools/package.sh: this shows that the
-  # program still builds for it. A failure is shown but stops nothing.
-  ios:
-    needs: test
-    runs-on: macos-latest
-    continue-on-error: true
-    defaults:
-      run:
-        shell: bash
-        working-directory: calibrationViewer
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          path: calibrationViewer
-
-      - uses: ./calibrationViewer/.github/actions/setup
-
-      - name: Compile for iOS
-        run: tools/package.sh ios-check
-
   publish:
     if: github.event_name == 'push'
     needs: package
