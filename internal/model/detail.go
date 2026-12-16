@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/asap2Go/calibrationReader/a2l"
-	"github.com/asap2Go/calibrationReader/cdfx"
+	"github.com/asap2Go/calibrationReader/v2/a2l"
+	"github.com/asap2Go/calibrationReader/v2/cdfx"
 )
 
 // Row is a line of the detail view: a name and a value. A row whose value

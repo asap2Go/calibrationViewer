@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/asap2Go/calibrationReader/a2l"
+	"github.com/asap2Go/calibrationReader/v2/a2l"
 )
 
 // The tests use the demo files of the calibrationReader checkout next to

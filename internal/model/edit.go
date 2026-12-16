@@ -11,9 +11,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/asap2Go/calibrationReader"
-	"github.com/asap2Go/calibrationReader/a2l"
-	"github.com/asap2Go/calibrationReader/memory"
+	"github.com/asap2Go/calibrationReader/v2"
+	"github.com/asap2Go/calibrationReader/v2/a2l"
+	"github.com/asap2Go/calibrationReader/v2/memory"
 )
 
 // Values are changed in the memory image of the data file only: the files

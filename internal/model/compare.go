@@ -8,8 +8,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/asap2Go/calibrationReader/a2l"
-	"github.com/asap2Go/calibrationReader/cdfx"
+	"github.com/asap2Go/calibrationReader/v2/a2l"
+	"github.com/asap2Go/calibrationReader/v2/cdfx"
 )
 
 // KindComparison is the kind of the page that puts the values of one

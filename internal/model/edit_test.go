@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/asap2Go/calibrationReader/a2l"
+	"github.com/asap2Go/calibrationReader/v2/a2l"
 )
 
 // image returns a copy of all bytes of the data file as the data set

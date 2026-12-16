@@ -5,7 +5,7 @@ go 1.27.5
 require (
 	fyne.io/fyne/v2 v2.8.5
 	github.com/asap2Go/arxmlReader/v2 v2.0.0
-	github.com/asap2Go/calibrationReader v1.0.0
+	github.com/asap2Go/calibrationReader/v2 v2.0.0
 	github.com/asap2Go/odxReader/v2 v2.0.0
 	golang.org/x/image v0.49.0
 )
@@ -30,12 +30,9 @@ require (
 	github.com/hack-pad/safejs v0.1.1 // indirect
 	github.com/jeandeaual/go-locale v0.0.0-20250612000132-0ef82f21eade // indirect
 	github.com/jsummers/gobmp v0.0.0-20230614200233-a9de23ed2e25 // indirect
-	github.com/mattn/go-colorable v0.1.16 // indirect
-	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/mattn/go-runewidth v0.0.33 // indirect
 	github.com/nfnt/resize v0.0.0-20180221191011-83c6a9932646 // indirect
 	github.com/nicksnyder/go-i18n/v2 v2.7.0 // indirect
-	github.com/rs/zerolog v1.35.1 // indirect
 	github.com/rymdport/portal v0.4.2 // indirect
 	github.com/srwiley/oksvg v0.1.0 // indirect
 	github.com/srwiley/rasterx v0.0.0-20261128054241-78f2104be592 // indirect

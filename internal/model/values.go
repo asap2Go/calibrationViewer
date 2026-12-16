@@ -5,9 +5,9 @@ import (
 	"math"
 	"strings"
 
-	"github.com/asap2Go/calibrationReader/a2l"
-	"github.com/asap2Go/calibrationReader/cdfx"
-	"github.com/asap2Go/calibrationReader/memory"
+	"github.com/asap2Go/calibrationReader/v2/a2l"
+	"github.com/asap2Go/calibrationReader/v2/cdfx"
+	"github.com/asap2Go/calibrationReader/v2/memory"
 )
 
 // Grid is a table of values with a header row and a header column. The

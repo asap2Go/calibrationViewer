@@ -1,12 +1,15 @@
 package model
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"runtime"
 	"strconv"
 	"strings"
 	"sync"
+
+	"github.com/asap2Go/calibrationReader/v2/a2l"
 )
 
 // Severity says how serious a message is. The zero value means that there
@@ -178,11 +181,12 @@ func (d *Dataset) calibrationObject(name string) *Ref {
 func (d *Dataset) checkObject(r Ref) []Message {
 	v, err := d.module.ReadValues(r.Name, d.memory)
 	if err != nil {
+		// the element shows the message: it need not name the element
 		text := err.Error()
-		if about, rest := d.subject(text); about != nil && *about == r {
-			text = rest
+		var about *a2l.ObjectError
+		if errors.As(err, &about) && about.Kind == r.Kind && about.Name == r.Name && about.Err != nil {
+			text = about.Err.Error()
 		}
-		text = strings.TrimPrefix(text, "blob "+r.Name+": ")
 		return []Message{{Error, "The values cannot be read: " + text}}
 	}
 	var out []Message
