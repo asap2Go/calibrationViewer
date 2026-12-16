@@ -299,6 +299,9 @@ resolution. After a change of the window, make them again:
 ```
 README_PICTURES=$PWD/docs/pictures go test ./ui -run TestReadmePictures
 ```
+The fuzz targets of the model (search filters, looking up names, setting
+values) run one after the other with `tools/fuzz.sh` or `tools/fuzz.ps1`,
+each for one minute or for the time given (`tools/fuzz.sh 10s`).
 
 ## Layout
 ```
