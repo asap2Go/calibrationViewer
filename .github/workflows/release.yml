@@ -49,13 +49,13 @@ jobs:
           # systems with an older C library.
           - target: linux
             os: ubuntu-22.04
-          # The same machine builds for both kinds of Mac.
+          # Macs with Apple processors only: the job for Intel Macs
+          # waited for a runner until it was cancelled, and with it the
+          # whole release. tools/package.sh still builds for Intel with
+          # GOARCH=amd64 on a Mac at hand.
           - target: macos
             os: macos-latest
             goarch: arm64
-          - target: macos
-            os: macos-latest
-            goarch: amd64
           - target: android
             os: ubuntu-latest
     runs-on: ${{ matrix.os }}

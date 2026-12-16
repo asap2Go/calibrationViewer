@@ -290,8 +290,8 @@ warning symbols, changing a value, undo, redo and
 an export) and `linux` (built in a container on Windows; the packaged
 program was started there with the demo files and showed the data set; it
 needs glibc 2.34 or later). `macos` needs a Mac and is built by the
-release workflow, for both processors; those programs were not started
-yet.
+release workflow for Macs with Apple processors; for an Intel Mac it is
+built by hand with `GOARCH=amd64`. Neither was started yet.
 
 ## Tests and releases on GitHub
 - `.github/workflows/test.yml` runs for every pushed commit and every pull
