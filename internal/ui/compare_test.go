@@ -8,7 +8,7 @@ import (
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/asap2Go/calibrationViewer/model"
+	"github.com/asap2Go/calibrationViewer/internal/model"
 )
 
 // The comparison is reached through the menu. It lists the objects that

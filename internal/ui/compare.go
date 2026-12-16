@@ -8,7 +8,7 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/asap2Go/calibrationViewer/model"
+	"github.com/asap2Go/calibrationViewer/internal/model"
 )
 
 // The comparison is a mode of the list: instead of elements it shows the

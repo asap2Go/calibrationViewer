@@ -11,13 +11,13 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/asap2Go/calibrationViewer/model"
+	"github.com/asap2Go/calibrationViewer/internal/model"
 )
 
 // The pictures of the README are made here, from the demo files, so that
 // they can be made again whenever the window changes:
 //
-//	README_PICTURES=/path/to/calibrationViewer/docs/pictures go test ./ui -run TestReadmePictures
+//	README_PICTURES=/path/to/calibrationViewer/docs/pictures go test ./internal/ui -run TestReadmePictures
 //
 // Without the variable the test does nothing, and does not report itself
 // as skipped: the test workflow fails on skipped tests. The pictures have

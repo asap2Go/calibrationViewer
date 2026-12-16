@@ -8,7 +8,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/theme"
 
-	"github.com/asap2Go/calibrationViewer/model"
+	"github.com/asap2Go/calibrationViewer/internal/model"
 )
 
 // A scene is a chart laid out for a size: what to paint, what to write

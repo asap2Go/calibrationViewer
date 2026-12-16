@@ -13,7 +13,7 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/asap2Go/calibrationViewer/model"
+	"github.com/asap2Go/calibrationViewer/internal/model"
 )
 
 // fit returns the wanted size of a file dialog, or what the window has room for.

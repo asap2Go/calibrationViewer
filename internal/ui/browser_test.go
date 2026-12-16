@@ -18,12 +18,12 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/asap2Go/calibrationViewer/model"
+	"github.com/asap2Go/calibrationViewer/internal/model"
 )
 
 // The tests use the demo files of the calibrationReader checkout next to
 // this repository (see README).
-const demoDir = "../../calibrationReader/testing/"
+const demoDir = "../../../calibrationReader/testing/"
 
 var demo = model.Files{
 	A2L:  demoDir + "ASAP2_Demo_V171.a2l",

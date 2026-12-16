@@ -11,7 +11,7 @@ import (
 
 // The tests use the demo files of the calibrationReader checkout next to
 // this repository (see README).
-const demoDir = "../../calibrationReader/testing/"
+const demoDir = "../../../calibrationReader/testing/"
 
 var (
 	demoA2L = demoDir + "ASAP2_Demo_V171.a2l"

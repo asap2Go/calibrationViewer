@@ -336,12 +336,12 @@ files in `../odxReader/testdata` and `../arxmlReader/testdata`, and are
 skipped without these checkouts. The tests of the window run on Fyne's test
 driver and need no display. To look at what they render:
 ```
-SCREENSHOT_DIR=/some/folder go test ./ui
+SCREENSHOT_DIR=/some/folder go test ./internal/ui
 ```
 The pictures of this README are made the same way, in twice the
 resolution. After a change of the window, make them again:
 ```
-README_PICTURES=$PWD/docs/pictures go test ./ui -run TestReadmePictures
+README_PICTURES=$PWD/docs/pictures go test ./internal/ui -run TestReadmePictures
 ```
 The fuzz targets of the model (search filters, looking up names, setting
 values, data sets of ODX and ARXML files of any content) run one after the other with `tools/fuzz.sh` or `tools/fuzz.ps1`,
@@ -353,9 +353,9 @@ then.
 ## Layout
 ```
 main.go        creates the application and the window
-model/         data sets, search, detail rows, value tables, chart data, number formats,
+internal/model data sets, search, detail rows, value tables, chart data, number formats,
                the element trees of ODX and ARXML files; no GUI code
-ui/            the widgets; they only display what model prepares
+internal/ui    the widgets; they only display what model prepares
 tools/         package.sh (packages), in-linux.sh (runs it, or the tests, in
                a Linux container), icon (renders Icon.svg to Icon.png)
 docs/pictures/ the pictures of this README

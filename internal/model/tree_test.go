@@ -14,8 +14,8 @@ import (
 // The test files of odxReader and arxmlReader, next to this repository as
 // calibrationReader is.
 const (
-	odxDir   = "../../odxReader/testdata"
-	arxmlDir = "../../arxmlReader/testdata"
+	odxDir   = "../../../odxReader/testdata"
+	arxmlDir = "../../../arxmlReader/testdata"
 )
 
 // loadTree loads a data set of ODX or ARXML files; the test stops quietly

@@ -10,7 +10,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/app"
 
-	"github.com/asap2Go/calibrationViewer/ui"
+	"github.com/asap2Go/calibrationViewer/internal/ui"
 )
 
 func main() {

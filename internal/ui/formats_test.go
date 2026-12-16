@@ -9,14 +9,14 @@ import (
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/asap2Go/calibrationViewer/model"
+	"github.com/asap2Go/calibrationViewer/internal/model"
 )
 
 // The test files of odxReader and arxmlReader, next to this repository as
 // calibrationReader is.
 const (
-	odxDir   = "../../odxReader/testdata"
-	arxmlDir = "../../arxmlReader/testdata"
+	odxDir   = "../../../odxReader/testdata"
+	arxmlDir = "../../../arxmlReader/testdata"
 )
 
 // Diagnostic data and an AUTOSAR description are opened from the dialog
