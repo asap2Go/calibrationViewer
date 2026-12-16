@@ -68,8 +68,11 @@ jobs:
 
       # The steps above build against the newest state of the libraries in
       # the workspace; a release is built with the versions go.mod names.
-      # Both have to work.
+      # Both have to work. On one system only: what differs between the two
+      # is the same everywhere, and on Windows a second build of Fyne
+      # without cache takes several minutes.
       - name: Test against the versions in go.mod
+        if: runner.os == 'Linux'
         env:
           GOWORK: "off"
         run: go test -count=1 ./...
