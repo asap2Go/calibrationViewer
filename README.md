@@ -1,3 +1,4 @@
+[![Release](https://github.com/asap2Go/calibrationViewer/actions/workflows/release.yml/badge.svg)](https://github.com/asap2Go/calibrationViewer/actions/workflows/release.yml)
 [![CodeQL](https://github.com/asap2Go/calibrationViewer/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/asap2Go/calibrationViewer/actions/workflows/github-code-scanning/codeql) [![Test](https://github.com/asap2Go/calibrationViewer/actions/workflows/test.yml/badge.svg)](https://github.com/asap2Go/calibrationViewer/actions/workflows/test.yml) [![Release](https://github.com/asap2Go/calibrationViewer/actions/workflows/release.yml/badge.svg)](https://github.com/asap2Go/calibrationViewer/actions/workflows/release.yml)
 
 # calibrationViewer
@@ -262,9 +263,12 @@ yet.
 
 ## Tests and releases on GitHub
 - `.github/workflows/test.yml` runs for every pushed commit and every pull
-  request, on Linux, Windows and macOS: formatting, `go vet`, build and all
-  tests with the race detector. A skipped test fails the run, so a commit is
-  only green when every test really ran.
+  request, on Linux and Windows: formatting, `go vet`, build and all tests
+  with the race detector, and a check of the licences of what the program
+  is built from. A skipped test fails the run, so a commit is only green
+  when every test really ran. macOS is left out of the tests, because its
+  runners were too often not to be had; the packages for macOS are still
+  built there.
 - `.github/workflows/release.yml` runs for every push to `main` and for
   every pushed tag like `v0.2.0`: the same tests first, then
   `tools/package.sh` for every target. A tag gets a GitHub release with
@@ -272,8 +276,14 @@ yet.
   `latest`, which so always holds the newest state of `main`. Started by
   hand in the Actions tab it builds the packages without publishing
   anything.
+- For `main` the coverage of the tests is measured and shown in the summary
+  of the run (`codacy-coverage.yml`), and the code is scanned by DevSkim
+  and Codacy, next to the CodeQL scan that GitHub runs by itself. The two
+  Codacy workflows send their results once the repository has the secret
+  `CODACY_PROJECT_TOKEN`.
 
-Both check out calibrationReader next to this repository; which branch or
+The test, release and coverage workflows check out calibrationReader next
+to this repository; which branch or
 version is named in `.github/actions/setup/action.yml`.
 
 ## Working on the library at the same time
