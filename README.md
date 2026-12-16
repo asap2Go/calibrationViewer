@@ -298,8 +298,9 @@ built by hand with `GOARCH=amd64`. Neither was started yet.
 ## Tests and releases on GitHub
 - `.github/workflows/test.yml` runs for every pushed commit and every pull
   request, on Linux and Windows: formatting, `go vet`, build and all tests
-  with the race detector, and a check of the licences of what the program
-  is built from. A skipped test fails the run, so a commit is only green
+  with the race detector against the newest state of the libraries, all
+  tests once more against the library versions `go.mod` names, and a check
+  of the licences of what the program is built from. A skipped test fails the run, so a commit is only green
   when every test really ran. macOS is left out of the tests, because its
   runners were too often not to be had. They are used for one thing only:
   the release workflow builds the packages for macOS there.

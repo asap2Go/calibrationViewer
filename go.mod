@@ -4,9 +4,9 @@ go 1.27.5
 
 require (
 	fyne.io/fyne/v2 v2.8.5
-	github.com/asap2Go/arxmlReader v1.0.1
+	github.com/asap2Go/arxmlReader/v2 v2.0.0
 	github.com/asap2Go/calibrationReader v1.0.0
-	github.com/asap2Go/odxReader v1.0.1
+	github.com/asap2Go/odxReader/v2 v2.0.0
 	golang.org/x/image v0.49.0
 )
 

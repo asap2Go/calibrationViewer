@@ -3,8 +3,8 @@ package model
 import (
 	"fmt"
 
-	"github.com/asap2Go/arxmlReader"
-	"github.com/asap2Go/odxReader"
+	"github.com/asap2Go/arxmlReader/v2"
+	"github.com/asap2Go/odxReader/v2"
 )
 
 // Diagnostic data (ODX) and AUTOSAR descriptions (ARXML) as trees of
@@ -27,7 +27,7 @@ func newODXTree(db *odxReader.Database) *tree[*odxReader.Element] {
 		shortName: (*odxReader.Element).ShortName,
 		plainText: (*odxReader.Element).PlainText,
 		link: func(e *odxReader.Element) (*odxReader.Element, bool) {
-			if !odxReader.IsLink(e) {
+			if !odxReader.IsRef(e) {
 				return nil, false
 			}
 			return db.Target(e), true
@@ -45,12 +45,12 @@ func newODXTree(db *odxReader.Database) *tree[*odxReader.Element] {
 		}
 		files = append(files, treeFile[*odxReader.Element]{name: f.Name, root: f.Root, rows: rows})
 	}
-	t := newTree("ODX", acc, files, db.Warnings())
+	t := newTree("ODX", acc, files, warningTexts(db.Warnings(), db.SkippedWarnings()))
 	for _, other := range db.Other {
 		t.more = append(t.more, Row{Depth: 1, Name: "Not read", Value: other})
 	}
 	layers := map[*odxReader.Element]*odxReader.Layer{}
-	for _, l := range db.Layers {
+	for _, l := range db.Layers() {
 		layers[l.Element] = l
 	}
 	// A layer inherits services from its parents, which its elements do
@@ -110,5 +110,18 @@ func newARXMLTree(db *arxmlReader.Database) *tree[*arxmlReader.Element] {
 		}
 		files = append(files, treeFile[*arxmlReader.Element]{name: f.Name, root: f.Root, rows: rows})
 	}
-	return newTree("ARXML", acc, files, db.Warnings())
+	return newTree("ARXML", acc, files, warningTexts(db.Warnings(), db.SkippedWarnings()))
+}
+
+// warningTexts are the warnings of a library as the lines of the messages
+// of a data set, with a last line for those the library did not keep.
+func warningTexts[W fmt.Stringer](warnings []W, skipped int) []string {
+	texts := make([]string, 0, len(warnings)+1)
+	for _, w := range warnings {
+		texts = append(texts, w.String())
+	}
+	if skipped > 0 {
+		texts = append(texts, fmt.Sprintf("%s more warnings that are not listed", Thousands(skipped)))
+	}
+	return texts
 }

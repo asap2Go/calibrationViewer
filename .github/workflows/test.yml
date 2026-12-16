@@ -57,13 +57,22 @@ jobs:
 
       # The tests that need the demo files of calibrationReader, odxReader
       # and arxmlReader skip themselves when the files are missing, and a
-      # skipped test would look like a passed one. Here the files are there, so nothing may skip.
+      # skipped test would look like a passed one. Here the files are
+      # there, so nothing may skip.
       - name: No test may be skipped
         run: |
           if grep -E '^ *--- SKIP' test.log; then
             echo "The tests above were skipped."
             exit 1
           fi
+
+      # The steps above build against the newest state of the libraries in
+      # the workspace; a release is built with the versions go.mod names.
+      # Both have to work.
+      - name: Test against the versions in go.mod
+        env:
+          GOWORK: "off"
+        run: go test -count=1 ./...
 
   # The licences of everything the program is built from must allow its use.
   license:

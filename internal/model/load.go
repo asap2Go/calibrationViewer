@@ -9,12 +9,12 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/asap2Go/arxmlReader"
+	"github.com/asap2Go/arxmlReader/v2"
 	"github.com/asap2Go/calibrationReader"
 	"github.com/asap2Go/calibrationReader/a2l"
 	"github.com/asap2Go/calibrationReader/cdfx"
 	"github.com/asap2Go/calibrationReader/memory"
-	"github.com/asap2Go/odxReader"
+	"github.com/asap2Go/odxReader/v2"
 )
 
 // Part is one file of a data set that is being read, or has been read, in
