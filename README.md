@@ -311,7 +311,8 @@ built by hand with `GOARCH=amd64`. Neither was started yet.
   `latest`, which so always holds the newest state of `main`. The package
   for macOS is built after the others are published and added to the
   release when it is done, because runners for macOS are often not to be
-  had for a while. Started by hand in the Actions tab it builds the
+  had for a while. When GitHub cancels that job because no runner came,
+  `release-macos-retry.yml` starts it once more. Started by hand in the Actions tab it builds the
   packages without publishing anything.
 - For `main` the coverage of the tests is measured and shown in the summary
   of the run (`codacy-coverage.yml`), and the code is scanned by DevSkim

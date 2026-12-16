@@ -73,19 +73,16 @@ jobs:
         run: go install "$FYNE_CLI"
 
       - name: Package
-        env:
-          GOARCH: ${{ matrix.goarch }}
         run: |
           # the version is the tag without its v; without a tag, FyneApp.toml
           version=
           if [ "$GITHUB_REF_TYPE" = tag ]; then version=${GITHUB_REF_NAME#v}; fi
-          if [ -z "$GOARCH" ]; then unset GOARCH; fi
           if [ -n "${ANDROID_NDK_LATEST_HOME:-}" ]; then export ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME; fi
           tools/package.sh ${{ matrix.target }} $version
 
       - uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.target }}${{ matrix.goarch && format('-{0}', matrix.goarch) || '' }}
+          name: ${{ matrix.target }}
           path: calibrationViewer/dist/*
           if-no-files-found: error
 

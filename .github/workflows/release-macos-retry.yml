@@ -1,0 +1,57 @@
+name: Retry the macOS package
+
+# The job package-macos of the release waits for a runner for macOS, and
+# GitHub cancels it when none was to be had for a quarter of an hour. The
+# release is then published without the package for macOS, and the run is
+# red although everything that ran passed. This workflow starts that job
+# again, so the package follows as soon as a runner is free. It does so
+# once: GitHub starts no workflow for a run that a workflow started with
+# its own token, so if the second attempt gets no runner either, use
+# "Re-run failed jobs" by hand.
+#
+# It starts nothing again when anything else failed, when the macOS job
+# ran and failed, or when the run was cancelled as a whole (a newer push
+# to main took its place). For main it only starts the newest run again:
+# an older one would take the place of the run of the newer push.
+on:
+  workflow_run:
+    workflows: [ Release ]
+    types: [ completed ]
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  retry:
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 4
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: ${{ github.event.workflow_run.id }}
+      ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+    steps:
+      - name: Start the macOS job again if it got no runner
+        run: |
+          # the only job that did not pass is package-macos, cancelled
+          # before it ran a single step: it got no runner
+          verdict=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/attempts/$ATTEMPT/jobs?per_page=100" --jq '
+            [.jobs[] | select(.conclusion != "success" and .conclusion != "skipped")] as $bad
+            | if ($bad | length) == 1 and $bad[0].name == "package-macos"
+                 and $bad[0].conclusion == "cancelled" and ($bad[0].steps | length) == 0
+              then "retry" else "no" end')
+          if [ "$verdict" != retry ]; then
+            echo "Something else went wrong in run $RUN: nothing is started again."
+            exit 0
+          fi
+          if [ "$BRANCH" = main ]; then
+            head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+            if [ "$head" != "$SHA" ]; then
+              echo "main has moved on to $head: the run of that push builds the packages."
+              exit 0
+            fi
+          fi
+          echo "::notice title=macOS::No runner for macOS in attempt $ATTEMPT of run $RUN; starting the job again."
+          gh run rerun "$RUN" --failed --repo "$GITHUB_REPOSITORY"
