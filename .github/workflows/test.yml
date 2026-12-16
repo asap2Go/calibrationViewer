@@ -1,7 +1,9 @@
 name: Test
 
 # Runs for every commit that is pushed and for pull requests: a commit is
-# only shown green when every test passed on Linux, Windows and macOS.
+# only shown green when every test passed on Linux and Windows. macOS is
+# left out: its runners were too often not to be had, and a run that waits
+# for one fails. The release workflow still builds the macOS packages there.
 # For a push to main the release workflow calls it, before it builds
 # anything, so it does not start a second time for main itself.
 on:
@@ -18,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ ubuntu-latest, windows-latest, macos-latest ]
+        os: [ ubuntu-latest, windows-latest ]
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -62,3 +64,23 @@ jobs:
             echo "The tests above were skipped."
             exit 1
           fi
+
+  # The licences of everything the program is built from must allow its use.
+  license:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: calibrationViewer
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: calibrationViewer
+
+      - uses: ./calibrationViewer/.github/actions/setup
+
+      - name: Install the licence checker
+        run: go install github.com/google/go-licenses@latest
+
+      - name: Check Licenses
+        run: go-licenses check "github.com/asap2Go/calibrationViewer"
